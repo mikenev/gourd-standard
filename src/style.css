@@ -66,15 +66,40 @@ button:active { transform: translateY(2px); }
 button[disabled] { opacity: 0.45; cursor: default; }
 button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 
-#knock { left: 110px; top: 424px; width: 140px; height: 56px; background: #f2c14e; font-size: 20px; }
-#approve { left: 16px; top: 492px; width: 156px; height: 64px; background: var(--leaf); color: #fff; font-size: 20px; }
-#reject { left: 188px; top: 492px; width: 156px; height: 64px; background: var(--red); color: #fff; font-size: 20px; }
-#pause { left: 300px; top: 8px; width: 52px; height: 48px; font-size: 18px; background: var(--cream); }
+/* Top-right buttons are anchored to the right edge so the 48 px minimum grows inward. */
+#pause { right: 6px; top: 6px; width: 52px; height: 48px; font-size: 18px; background: var(--cream); }
+#rules { right: 64px; top: 6px; width: 62px; height: 48px; font-size: 14px; background: var(--cream); }
+
+/* Tool row and stamp row; tops are set by layout() so rows never overlap on short screens. */
+#knock, #scale, #magnify, #swab { top: 440px; width: 82px; height: 50px; font-size: 16px; background: #f2c14e; }
+#knock { left: 6px; }
+#scale { left: 94px; }
+#magnify { left: 182px; }
+#swab { left: 270px; }
+#approve { left: 16px; top: 496px; width: 156px; height: 56px; background: var(--leaf); color: #fff; font-size: 20px; }
+#reject { left: 188px; top: 496px; width: 156px; height: 56px; background: var(--red); color: #fff; font-size: 20px; }
+
+/* Lens controls sit in the tool row while the lens is open. */
+#flip { left: 40px; top: 440px; width: 130px; height: 50px; font-size: 18px; background: #cfe0f5; visibility: hidden; }
+#closeLens { left: 190px; top: 440px; width: 130px; height: 50px; font-size: 16px; background: var(--cream); visibility: hidden; }
+
+#legend {
+  position: absolute;
+  left: 8px;
+  top: 614px;
+  width: 344px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
 
 #guide {
   position: absolute;
   left: 12px;
-  top: 556px;
+  top: 330px;
   width: 336px;
   min-height: 72px;
   padding: 6px 10px;
@@ -91,12 +116,25 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(42, 33, 24, 0.72);
+  background: #2a2118;
   display: none;
   align-items: center;
   justify-content: center;
 }
 .overlay.on { display: flex; }
+/* The rulebook leaves the clock visible, and the clock keeps running. */
+#rulebook.sheet { background: rgba(42, 33, 24, 0.55); top: 72px; }
+.book { width: 320px; }
+.book ul { list-style: none; margin: 8px 0; padding: 0; text-align: left; }
+.book li { padding: 6px 8px; margin: 4px 0; border: 2px solid var(--ink); border-radius: 8px; background: #fff8e8; font-size: 14px; }
+.book li .nm { font-weight: bold; }
+.book li .tl { font-size: 12px; opacity: 0.8; }
+.book li .nt { display: block; font-size: 12px; }
+.book li.legal .nm { text-decoration: line-through; text-decoration-thickness: 3px; }
+.book li.legal { border-style: dashed; }
+.book li.unknown { opacity: 0.55; }
+.panel .small { font-size: 13px; }
+
 .panel {
   width: 300px;
   padding: 18px 20px;

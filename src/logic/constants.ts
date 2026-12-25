@@ -4,6 +4,11 @@ export const STARTING_COINS = 20;
 export const DAY_SECONDS = 90;
 export const SLIDE_IN_SECONDS = 0.4;
 export const KNOCK_SECONDS = 1.0;
+export const SCALE_SECONDS = 1.5;
+export const MAGNIFY_SECONDS = 1.0;
+export const FLIP_SECONDS = 1.0;
+export const SWAB_SECONDS = 1.5;
+export const LAST_DAY = 5;
 export const STAMP_SECONDS = 0.5;
 export const CORRECT_STAMP_COINS = 10;
 
