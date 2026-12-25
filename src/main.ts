@@ -233,7 +233,7 @@ function layout() {
   // SOUND sits under BOOK, top-left area is used by the meters, so it goes under pause.
   // When the top buttons grow past the card top, push the card and banner down.
   const topBtnBottom = 6 + Math.max(48, minLogical);
-  topShift = Math.max(0, topBtnBottom + 4 - 76);
+  topShift = Math.max(0, topBtnBottom + 4 - 58);
   // Envelope sits above the tool row, right side.
   envelopeBtn.style.top = toolTop - 6 - Math.max(50, minLogical) + 'px';
   envelopeBtn.style.height = Math.max(50, minLogical) + 'px';
@@ -340,6 +340,8 @@ window.addEventListener('keydown', (ev) => {
     return;
   }
   if (!playing()) {
+    // A focused button (for example Copy result as text) activates itself on Enter or Space.
+    if ((k === 'Enter' || k === ' ') && document.activeElement instanceof HTMLButtonElement && document.activeElement !== againBtn) return;
     if (run.phase === 'over') {
       if (k === 'Enter') {
         ev.preventDefault();
@@ -424,12 +426,12 @@ function guideText(): string {
   // Rest of day 1: remind the player how to check and decide, without giving the answer away.
   const n = `<b>Entry ${state.index + 1} of ${state.entries.length}.</b> `;
   if (!state.knocked) {
-    return n + 'Day 1 rule: water-pumped entries are banned. Use <b>KNOCK</b> (1) to check this one. Straight rings and THUNK: honest, stamp APPROVE (A). Wavy rings and SLOSH: water-pumped, stamp REJECT (R).';
+    return n + 'Use <b>KNOCK</b> (1). Straight rings + THUNK: <b>APPROVE</b> (A). Wavy rings + SLOSH: water-pumped, <b>REJECT</b> (R).';
   }
   if (state.lastTool === 'knock' || state.phase === 'knock') {
-    return n + 'Read the rings: straight rings and THUNK mean honest, so stamp <b>APPROVE</b> (A). Wavy rings and SLOSH mean water-pumped, so stamp <b>REJECT</b> (R).';
+    return n + 'Read the rings: straight + THUNK: <b>APPROVE</b> (A). Wavy + SLOSH: <b>REJECT</b> (R).';
   }
-  return n + 'Only the knock shows water-pumping. Use <b>KNOCK</b> (1), then stamp APPROVE (A) if honest or REJECT (R) if water-pumped. The rulebook (BOOK, H) lists the rules.';
+  return n + 'Already knocked (icon on the card). Straight + THUNK: <b>APPROVE</b> (A). Wavy + SLOSH: <b>REJECT</b> (R).';
 }
 
 function renderBook() {
@@ -705,6 +707,7 @@ function renderShop() {
 let sndPhase = state.phase;
 let sndLens = false;
 let sndEnv = false;
+let sndEnvKey = -1;
 let sndRunPhase = run.phase;
 let sndMusic = '';
 let sndScaleWaiting = false;
@@ -717,7 +720,6 @@ function soundCues() {
       sndScaleWaiting = true;
     }
     if (state.phase === 'swab') playSound('swab_squeak');
-    if (state.phase === 'magnify') playSound('lens_pop');
     if (state.phase === 'stamp') {
       if (state.pendingBribe) playSound('envelope_rustle');
       // stamp_approve / stamp_reject include the thud; stamp_thud is not layered on.
@@ -727,7 +729,7 @@ function soundCues() {
     // Knock result: the knock phase ends and the rings appear.
     if (sndPhase === 'knock' && state.knocked && e) playSound(knockClue(e).pumped ? 'knock_slosh' : 'knock_thunk');
     // Scale finished.
-    if (sndPhase === 'scale' && sndScaleWaiting) {
+    if (sndPhase === 'scale' && sndScaleWaiting && state.scaled) {
       playSound('scale_ding');
       sndScaleWaiting = false;
     }
@@ -736,9 +738,15 @@ function soundCues() {
   // Reopening a closed lens is instant (no magnify phase).
   if (state.lensOpen && !sndLens && state.phase === 'ready') playSound('lens_pop');
   sndLens = state.lensOpen;
-  const env = envelopeOffered(state) && state.phase === 'ready' && !state.lensOpen;
-  if (env && !sndEnv) playSound('envelope_rustle');
-  sndEnv = env;
+  // Rustle once per entry, when the envelope is first offered; tool use and the lens hide it temporarily.
+  const envKey = state.day * 100 + state.index;
+  if (state.phase === 'slide' || state.phase === 'done') sndEnvKey = -1;
+  const env = envelopeOffered(state) && !state.lensOpen && (state.phase === 'ready' || state.phase === 'slide');
+  if (env && sndEnvKey !== envKey) {
+    playSound('envelope_rustle');
+    sndEnvKey = envKey;
+  }
+  void sndEnv;
   if (run.phase !== sndRunPhase) {
     if (run.phase === 'over') playSound(run.outcome === 'win' ? 'win_sting' : 'lose_sting');
     sndRunPhase = run.phase;

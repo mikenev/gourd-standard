@@ -319,13 +319,15 @@ function labelBox(ctx: CanvasRenderingContext2D, cx: number, y: number, label: s
   ctx.fillText(label, cx - bw / 2 + 36, y + h / 2 + 1);
 }
 
-function scaleView(ctx: CanvasRenderingContext2D, e: Entry, cy: number) {
+function scaleView(ctx: CanvasRenderingContext2D, e: Entry, cy: number, s_day5Banner = false) {
   const c = scaleClue(e);
   // Dial art: needle centred with OK, or needle right with an up arrow and OVER.
-  drawSprite(ctx, c.over ? 'clue.scaleOver' : 'clue.scaleOk', 180, cy - 104);
+  // On day 5 the dial sits left of the vegetable so it does not cover the amendment banner.
+  const dialX = s_day5Banner ? 64 : 180;
+  drawSprite(ctx, c.over ? 'clue.scaleOver' : 'clue.scaleOk', dialX, cy - 104);
   // Readout panel with the numbers.
   ctx.fillStyle = '#fff8e8';
-  rr(ctx, 70, cy + 62, 220, 40, 8);
+  rr(ctx, 70, cy - 52, 220, 40, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
@@ -334,28 +336,11 @@ function scaleView(ctx: CanvasRenderingContext2D, e: Entry, cy: number) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
-  ctx.fillText('Scale: ' + c.reading.toFixed(1) + ' lb', 180, cy + 75);
+  ctx.fillText('Scale: ' + c.reading.toFixed(1) + ' lb', 180, cy - 39);
   ctx.font = '13px "Trebuchet MS", sans-serif';
-  ctx.fillText('declared ' + c.declared + ' lb', 180, cy + 93);
-  labelBox(ctx, 180, cy + 106, c.over ? 'OVER WEIGHT' : 'MATCHES', (ix, iy) => {
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.fillStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    if (c.over) {
-      ctx.moveTo(ix, iy + 9);
-      ctx.lineTo(ix, iy - 8);
-      ctx.moveTo(ix - 6, iy - 2);
-      ctx.lineTo(ix, iy - 9);
-      ctx.lineTo(ix + 6, iy - 2);
-    } else {
-      ctx.moveTo(ix - 8, iy - 3);
-      ctx.lineTo(ix + 8, iy - 3);
-      ctx.moveTo(ix - 8, iy + 3);
-      ctx.lineTo(ix + 8, iy + 3);
-    }
-    ctx.stroke();
-  });
+  // Status shares the readout panel so it stays above the day 1 guide on short screens.
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.fillText('declared ' + c.declared + ' lb  ·  ' + (c.over ? 'OVER WEIGHT' : 'MATCHES'), 180, cy - 21);
 }
 
 function swabView(ctx: CanvasRenderingContext2D, e: Entry, cy: number) {
@@ -367,7 +352,7 @@ function swabView(ctx: CanvasRenderingContext2D, e: Entry, cy: number) {
   }
   // The blue splat labelled PAINT, so the painted clue is not colour-only.
   if (c.paint) drawSprite(ctx, 'clue.paintSplat', 292, cy - 62);
-  labelBox(ctx, 180, cy + 70, c.paint ? 'PAINT' : 'CLEAN SWAB', (ix, iy) => {
+  labelBox(ctx, 180, cy - 8, c.paint ? 'PAINT' : 'CLEAN SWAB', (ix, iy) => {
     if (c.paint) {
       splat(ctx, ix, iy, 10, PALETTE.blue);
     } else {
@@ -420,13 +405,13 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, view: View) 
   vegetable(ctx, e.vegetable, cx, cy + 4, false, 0, shownSide);
   if (twin) {
     // Twin Lens: a small back view in the corner of the lens.
-    drawSprite(ctx, `veg.${e.vegetable}.back`, cx + 64, cy + 64, { scale: 0.4 });
+    drawSprite(ctx, `veg.${e.vegetable}.back`, cx + 46, cy + 46, { scale: 0.34 });
   }
   const seamHere = twin ? twinSeam : c.seam;
   if (seamHere) {
     // Zigzag glue seam overlay with glue beads. The marrow lies flat, so its seam runs vertically.
     const seamKey = e.vegetable === 'marrow' ? 'clue.glueSeam.v' : 'clue.glueSeam.h';
-    if (twin && !magnifyClue(e, 'front').seam) drawSprite(ctx, seamKey, cx + 64, cy + 64, { scale: 0.4 });
+    if (twin && !magnifyClue(e, 'front').seam) drawSprite(ctx, seamKey, cx + 46, cy + 46, { scale: 0.34 });
     else drawSprite(ctx, seamKey, cx, cy + 4);
   }
   ctx.restore();
@@ -454,7 +439,7 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, view: View) 
   ctx.textBaseline = 'middle';
   ctx.fillText(twin ? 'BOTH SIDES' : side === 'front' ? 'FRONT' : 'BACK', 68, 173);
   const seamShown = twin ? twinSeam : c.seam;
-  labelBox(ctx, 180, 380, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
+  labelBox(ctx, 80, 190, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.5;
     if (seamShown) zigzag(ctx, ix - 9, iy, ix + 9, iy, 5, 6);
@@ -521,7 +506,7 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     const [, cy] = VEG_POS[e.vegetable];
     vegetable(ctx, e.vegetable, 180, cy + bob, s.knocked && e.cheat === 'pumped', view.clueTime);
     if (s.phase !== 'slide') {
-      if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e, cy);
+      if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e, cy, s.day === 5 && !!s.amendment);
       else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, cy);
       else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime);
       if (s.lensOpen && s.phase !== 'stamp') lens(ctx, s, e, view);
@@ -529,7 +514,7 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     const busy = TOOL_TEXT[s.phase];
     if (busy && !(s.lensOpen && s.phase === 'flip')) {
       ctx.fillStyle = '#fff8e8';
-      rr(ctx, 120, cy + 76, 120, 26, 8);
+      rr(ctx, 120, cy - 40, 120, 26, 8);
       ctx.fill();
       ctx.strokeStyle = PALETTE.ink;
       ctx.lineWidth = 2;
@@ -538,18 +523,18 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
       ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(busy, 180, cy + 89);
+      ctx.fillText(busy, 180, cy - 27);
     }
     if (s.phase === 'flip') {
       // Turning indicator while the flip animates.
       ctx.fillStyle = 'rgba(255,253,245,0.85)';
       ctx.beginPath();
-      ctx.arc(180, 300, 104, 0, Math.PI * 2);
+      ctx.arc(180, 268, 104, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = PALETTE.ink;
       ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Flipping...', 180, 300);
+      ctx.fillText('Flipping...', 180, 268);
     }
     stampMark(ctx, s, view);
     ctx.restore();
