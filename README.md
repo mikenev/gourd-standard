@@ -2,7 +2,7 @@
 
 An original county-fair produce inspector browser game. You knock, inspect and stamp suspiciously huge vegetables, and decide whether each entry is honest.
 
-M1: one day of 6 entries, knock plus approve/reject, placeholder art.
+M2: all four tools (knock, scale, magnify with flip, swab), 5 days, the rulebook and the day 5 amendment, placeholder art.
 
 ## Run
 
@@ -36,19 +36,29 @@ The build uses a relative base (`./`), so `dist/` works when served from a subfo
 
 | Action | Mouse | Keyboard | Touch |
 |---|---|---|---|
-| Knock | KNOCK button | 1 | tap KNOCK |
+| Knock / Scale / Magnify / Swab | tool buttons | 1 / 2 / 3 / 4 | tap button |
+| Flip vegetable (lens open) | FLIP button | F | tap FLIP |
+| Close lens | CLOSE button | | tap CLOSE |
 | Approve | APPROVE button | A | tap APPROVE |
 | Reject | REJECT button | R | tap REJECT |
+| Rulebook | BOOK button | H | tap BOOK |
 | Pause | pause button | P or Esc | tap pause |
-| Restart on results | button | Enter | tap button |
+| Next day, or restart after day 5 | button | Enter | tap button |
 
-Straight rings and a THUNK mean honest: approve. Wavy rings and a SLOSH mean water-pumped: reject. Correct stamp +10 coins, wrong stamp +0. You start with 20 coins. The day clock is 90 seconds.
+Clues:
+
+- Knock: straight rings and a THUNK mean honest; wavy rings and a SLOSH mean water-pumped.
+- Scale: within 3% of the declared weight means honest; 10-25% over means rock-stuffed.
+- Magnify: clean skin on both sides means honest; a zigzag glue seam on the front or back means glued together.
+- Swab: a white swab means honest; a blue swab with a splat icon and PAINT means painted.
+
+Days have 6, 7, 8, 8 and 9 entries. Day 1 is water only, day 2 adds rocks, day 3 glue, day 4 paint. On day 5 one cheat is legal, shown by a banner and struck through in the rulebook; those entries must be approved. Opening the rulebook does not stop the clock; pause does. Correct stamp +10 coins, wrong stamp +0. You start with 20 coins. Each day clock is 90 seconds. Between days you move straight on to the next day; after day 5 the results screen lets you inspect again.
 
 ## Code layout
 
 - `src/logic/`: pure game logic (seeded RNG, day generator, day state, scoring), no DOM.
 - `src/render/`: Canvas 2D drawing.
 - `src/main.ts`: input, layout and screens.
-- `tests/`: unit tests. `tools/e2e.mjs`: browser checks.
+- `tests/`: unit tests. `tools/e2e.mjs`: browser checks. `tools/screenshots.mjs` and `tools/screenshots-m2.mjs`: screenshots.
 
 See [DESIGN.md](DESIGN.md) for the design.
