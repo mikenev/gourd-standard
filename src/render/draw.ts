@@ -300,8 +300,9 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (!e?.guided || s.phase === 'done') {
-    ctx.fillText('Knock: button, 1 or tap   ·   Approve: A   ·   Reject: R   ·   Pause: P', 180, 580);
-    ctx.fillText('Straight rings + THUNK = honest   ·   Wavy rings + SLOSH = water-pumped', 180, 600);
+    ctx.fillText('Knock: button, 1 or tap  ·  Approve: A  ·  Reject: R  ·  Pause: P', 180, 580);
+    ctx.fillText('Straight rings + THUNK = honest', 180, 598);
+    ctx.fillText('Wavy rings + SLOSH = water-pumped', 180, 616);
   }
   ctx.restore();
 }
