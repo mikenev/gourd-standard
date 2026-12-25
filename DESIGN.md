@@ -117,3 +117,15 @@ TypeScript, Vite and plain Canvas 2D (with DOM buttons). Static build with a rel
 - Clock end during the slide-in counts like a tool animation: the entry is unscored.
 - Restart (Enter on results) replays the same seed, so `?seed=123` keeps reproducing the same queue.
 - Placeholder art is drawn with Canvas 2D in the section 7 palette. No audio yet.
+
+## 14. M2 implementation notes
+- All four tools, 5 days and the rulebook. No envelopes, Heat, Trust, rent, shop or endings yet.
+- Days 2-5: each cheater gets one cheat from those introduced so far. On days 2-4 the day's new cheat is placed twice first, then the remaining cheaters are drawn from the day's pool.
+- Scale readings are stored in tenths of a pound, picked inside the band, so rounding never pushes a reading out of its range.
+- Glue side is 50/50 per glued entry.
+- Magnify: first use takes 1.0 s and opens the lens on the front. Each flip takes 1.0 s and turns the vegetable over (flip works both ways). Closing is instant. Reopening a lens that was already used on this entry is instant and shows the last side.
+- The large clue shows the most recently used tool. Every used tool's result also stays as a small icon on the card.
+- The rulebook lists the four cheats; cheats not yet introduced show as "not yet seen". While it is open, tool and stamp input is ignored, and the clock keeps running. Esc closes the rulebook.
+- Between days, the day results screen offers "Next day" (Enter). After day 5 it shows the run totals and "Inspect again" (Enter). No rent or shop.
+- The read-only `window.__gourd.snapshot()` now shows only what is on screen: no upcoming entries and no hidden cheat status. Browser checks compute expected queues from the generator source instead.
+- Layout: button rows are stacked from the bottom so the 48 px minimum does not cause overlaps on short landscape screens. The canvas backing store is refreshed when the display pixel ratio changes without a resize.
