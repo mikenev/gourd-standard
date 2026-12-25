@@ -96,14 +96,24 @@ function togglePause() {
 }
 
 function bindButton(b: HTMLButtonElement, action: () => void) {
-  // pointerup covers mouse, touch and pen once each; keyboard activation of a focused
-  // button is handled by the window key handler, so ignore detail-0 clicks.
-  b.addEventListener('pointerup', (ev) => {
-    ev.preventDefault();
-    if (ev.button !== 0) return;
-    action();
+  // click fires once for mouse, touch, pen and assistive tech. A pointer click only counts
+  // if the press started on the same button (a press that started elsewhere
+  // and was released here never sends pointerdown to it); keyboard/AT clicks have detail 0.
+  let pressedHere = false;
+  b.addEventListener('pointerdown', () => {
+    pressedHere = true;
   });
-  b.addEventListener('click', (ev) => ev.preventDefault());
+  // Note: touch fires pointerleave right after pointerup, before click, so do not reset there.
+  b.addEventListener('pointercancel', () => {
+    pressedHere = false;
+  });
+  b.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const pointerClick = ev.detail > 0;
+    const ok = !pointerClick || pressedHere;
+    pressedHere = false;
+    if (ok) action();
+  });
 }
 
 bindButton(knockBtn, doKnock);
@@ -117,6 +127,7 @@ bindButton(againBtn, () => {
 
 window.addEventListener('keydown', (ev) => {
   if (ev.repeat) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return; // leave browser shortcuts alone
   const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
   if (state.phase === 'done') {
     if (k === 'Enter') {
@@ -131,7 +142,8 @@ window.addEventListener('keydown', (ev) => {
     return;
   }
   if (state.paused) return;
-  if (k === 'Enter' || k === ' ') {
+  const onButton = document.activeElement instanceof HTMLButtonElement;
+  if ((k === 'Enter' || k === ' ') && !onButton) {
     // Stop a focused button from being activated by Enter/Space (Space would scroll otherwise).
     ev.preventDefault();
     return;
@@ -145,16 +157,7 @@ window.addEventListener('keydown', (ev) => {
 document.addEventListener('contextmenu', (ev) => ev.preventDefault());
 document.addEventListener('touchmove', (ev) => ev.preventDefault(), { passive: false });
 document.addEventListener('gesturestart', (ev) => ev.preventDefault());
-let lastTouchEnd = 0;
-document.addEventListener(
-  'touchend',
-  (ev) => {
-    const now = Date.now();
-    if (now - lastTouchEnd < 350) ev.preventDefault();
-    lastTouchEnd = now;
-  },
-  { passive: false },
-);
+// Double-tap zoom is blocked by touch-action: none on html, body and buttons.
 
 // Tab blur pauses.
 window.addEventListener('blur', () => setPaused(state, true));

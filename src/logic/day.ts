@@ -110,7 +110,11 @@ function resolveStamp(s: DayState): void {
   s.results.push({ index: s.index, outcome: ok ? 'correct' : 'wrong', stamp: which });
   if (ok) s.coins += CORRECT_STAMP_COINS;
   s.pendingStamp = null;
-  if (s.clock <= 0) {
+  if (s.index + 1 >= s.entries.length) {
+    finishDay(s, 'queue');
+    return;
+  }
+  if (s.clock <= EPS) {
     // The clock ran out during the stamp animation: the stamp still counts.
     finishDay(s, 'clock');
     return;

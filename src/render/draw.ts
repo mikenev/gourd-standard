@@ -1,4 +1,5 @@
 import type { DayState } from '../logic/day';
+import { DAY_SECONDS, SLIDE_IN_SECONDS } from '../logic/constants';
 import type { Entry, Vegetable } from '../logic/generate';
 
 export const W = 360;
@@ -86,9 +87,12 @@ function hud(ctx: CanvasRenderingContext2D, s: DayState) {
   ctx.fillStyle = '#fff8e8';
   rr(ctx, 12, 58, 336, 10, 5);
   ctx.fill();
-  ctx.fillStyle = secs <= 10 ? PALETTE.red : PALETTE.leaf;
-  rr(ctx, 12, 58, Math.max(0.1, 336 * (s.clock / 90)), 10, 5);
-  ctx.fill();
+  const bw = 336 * Math.max(0, Math.min(1, s.clock / DAY_SECONDS));
+  if (bw > 0.5) {
+    ctx.fillStyle = secs <= 10 ? PALETTE.red : PALETTE.leaf;
+    rr(ctx, 12, 58, Math.max(bw, 10), 10, 5);
+    ctx.fill();
+  }
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2;
   rr(ctx, 12, 58, 336, 10, 5);
@@ -275,7 +279,7 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     // Slide in from the right over 0.4 s.
     let dx = 0;
     if (s.phase === 'slide') {
-      const p = Math.min(1, s.phaseTime / 0.4);
+      const p = Math.min(1, s.phaseTime / SLIDE_IN_SECONDS);
       dx = (1 - p) * (1 - p) * 380;
     }
     ctx.save();
