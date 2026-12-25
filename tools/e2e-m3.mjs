@@ -4,10 +4,15 @@
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { join, extname, resolve } from 'node:path';
+import { join, extname, resolve, dirname } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 
 const dist = resolve(new URL('../dist', import.meta.url).pathname);
+// Screenshots go next to the repo; create the folder if it is missing.
+const PREVIEWS = process.env.PREVIEW_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../gourd-standard-previews');
+mkdirSync(PREVIEWS, { recursive: true });
 const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 const gen = await vite.ssrLoadModule('/src/logic/generate.ts');
 const dayLogic = await vite.ssrLoadModule('/src/logic/day.ts');
@@ -189,7 +194,7 @@ try {
     check(mode + ': honest perfect run wins as Blue Ribbon Inspector', r.end.outcome === 'win' && r.end.ending === 'blueRibbon', r.end.ending + ' ' + r.text.split('\n')[1]);
     check(mode + ': ending title shown', r.text.includes('Blue Ribbon Inspector'));
     check(mode + ': no console errors', r.errors.length === 0, r.errors.join(' | '));
-    if (mode === 'mouse') await r.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-ending-blue-ribbon.png' });
+    if (mode === 'mouse') await r.page.screenshot({ path: PREVIEWS + '/m3-ending-blue-ribbon.png' });
     // restart resets economy
     await r.page.keyboard.press('Enter');
     await page_wait(r.page);
@@ -208,7 +213,7 @@ try {
     });
     check('keyboard: three envelopes on separate days wins as Comfortably Crooked', r.end.outcome === 'win' && r.end.ending === 'crooked' && r.end.envelopesTaken === 3, r.end.outcome + ' ' + r.end.ending + ' heat ' + r.end.heat + ' env ' + r.end.envelopesTaken);
     check('crooked: title shown', r.text.includes('Comfortably Crooked'));
-    await r.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-ending-crooked.png' });
+    await r.page.screenshot({ path: PREVIEWS + '/m3-ending-crooked.png' });
     check('crooked: no console errors', r.errors.length === 0, r.errors.join(' | '));
     await r.page.close();
   }
@@ -223,7 +228,7 @@ try {
     const correct = r.end.history.reduce((a, h) => a + h.correct, 0);
     check('mouse: a win with 33 correct and no envelopes is Still Employed', r.end.outcome === 'win' && r.end.ending === 'employed' && correct === 33, r.end.outcome + ' ' + r.end.ending + ' correct ' + correct);
     check('employed: title shown', r.text.includes('Still Employed'));
-    await r.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-ending-employed.png' });
+    await r.page.screenshot({ path: PREVIEWS + '/m3-ending-employed.png' });
     check('employed: no console errors', r.errors.length === 0, r.errors.join(' | '));
     await r.page.close();
   }
@@ -232,7 +237,7 @@ try {
     const r = await runToEnd(mode, 123, () => 'wait', vp);
     check(mode + ': lose at day end when coins are below rent', r.end.outcome === 'lose' && r.end.loss === 'rent', r.end.outcome + ' ' + r.end.loss);
     check(mode + ': rent loss text shown, no ending', r.text.includes('rent') && !/Blue Ribbon|Crooked|Still Employed/.test(r.text));
-    if (mode === 'keyboard') await r.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-lose-rent.png' });
+    if (mode === 'keyboard') await r.page.screenshot({ path: PREVIEWS + '/m3-lose-rent.png' });
     check(mode + ': rent loss no console errors', r.errors.length === 0, r.errors.join(' | '));
     await r.page.close();
   }
@@ -241,7 +246,7 @@ try {
     const r = await runToEnd('mouse', 123, (s, e) => (wantOf(123, s) === 'reject' ? 'wrong' : 'correct'));
     check('mouse: lose immediately when Trust reaches 0', r.end.outcome === 'lose' && r.end.loss === 'trust' && r.end.trust <= 0, r.end.outcome + ' ' + r.end.loss + ' trust ' + r.end.trust + ' day ' + r.end.day);
     check('trust loss text shown', r.text.includes('Trust fell to 0'));
-    await r.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-lose-trust.png' });
+    await r.page.screenshot({ path: PREVIEWS + '/m3-lose-trust.png' });
     check('trust loss no console errors', r.errors.length === 0, r.errors.join(' | '));
     await r.page.close();
   }
@@ -250,7 +255,7 @@ try {
     const r = await runToEnd('touch', 123, (s, e) => (e.envelope ? 'envelope' : 'correct'), { touch: true, width: 390, height: 844 });
     check('touch: lose immediately when Heat reaches 100', r.end.outcome === 'lose' && r.end.loss === 'heat' && r.end.heat >= 100, r.end.outcome + ' ' + r.end.loss + ' heat ' + r.end.heat + ' day ' + r.end.day);
     check('heat loss text shown', r.text.includes('Heat reached 100'));
-    await r.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-lose-heat.png' });
+    await r.page.screenshot({ path: PREVIEWS + '/m3-lose-heat.png' });
     check('heat loss no console errors', r.errors.length === 0, r.errors.join(' | '));
     await r.page.close();
   }
@@ -273,7 +278,7 @@ try {
     await page.keyboard.press('Enter');
     s = await snap(page);
     check('shop: only one purchase per evening', s.upgrades.length === 1 && s.runPhase === 'shop', JSON.stringify(s.upgrades));
-    await page.screenshot({ path: '/workspace/gourd-standard-previews/m3-evening-shop.png' });
+    await page.screenshot({ path: PREVIEWS + '/m3-evening-shop.png' });
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
@@ -304,7 +309,7 @@ try {
     const { page } = await open(ROOT + '?seed=123');
     const kb = inputs('keyboard');
     await playDay(page, kb, 123);
-    await page.screenshot({ path: '/workspace/gourd-standard-previews/m3-evening-rent-shop.png' });
+    await page.screenshot({ path: PREVIEWS + '/m3-evening-rent-shop.png' });
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.__gourd.snapshot().day === 2);
     for (let g = 0; g < 8; g++) {
@@ -315,13 +320,13 @@ try {
       await afterStamp(page, s.results.length);
     }
     await sleep(200);
-    await page.screenshot({ path: '/workspace/gourd-standard-previews/m3-envelope-offered.png' });
+    await page.screenshot({ path: PREVIEWS + '/m3-envelope-offered.png' });
     await page.keyboard.press('b');
     await sleep(700);
-    await page.screenshot({ path: '/workspace/gourd-standard-previews/m3-heat-trust-hud.png' });
+    await page.screenshot({ path: PREVIEWS + '/m3-heat-trust-hud.png' });
     const p2 = await open(ROOT + '?seed=123', { touch: true, width: 640, height: 360 });
     await sleep(300);
-    await p2.page.screenshot({ path: '/workspace/gourd-standard-previews/m3-landscape-640x360.png' });
+    await p2.page.screenshot({ path: PREVIEWS + '/m3-landscape-640x360.png' });
     await page.close();
     await p2.page.close();
   }

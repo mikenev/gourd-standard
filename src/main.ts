@@ -21,6 +21,9 @@ import { seedFromSearch } from './logic/rng';
 import { CHEATS, type Cheat } from './logic/generate';
 import type { Tool } from './logic/clues';
 import { CHEAT_NAMES, CHEAT_TOOL, draw, H, W } from './render/draw';
+import { artStatus, loadArt } from './render/assets';
+import { audioStatus, playSound, setAudioMuted, setMusic, unlockAudio } from './audio';
+import { knockClue } from './logic/clues';
 
 const app = document.getElementById('app')!;
 app.innerHTML = `
@@ -63,6 +66,10 @@ app.innerHTML = `
         <div id="shopList"></div>
       </div>
       <p class="small" id="resSaved"></p>
+      <div id="resultCard" aria-label="Result card">
+        <button id="copyResult" type="button">Copy result as text</button>
+        <p class="small" id="copyStatus" aria-live="polite"></p>
+      </div>
       <button id="again" type="button">Next day (Enter)</button>
     </div></div>
   </div>`;
@@ -88,6 +95,17 @@ const closeLensBtn = btn('closeLens');
 const closeBookBtn = btn('closeBook');
 const envelopeBtn = btn('envelope');
 const muteBtn = btn('mute');
+const copyBtn = btn('copyResult');
+const resultCard = document.getElementById('resultCard')!;
+
+// Button art URLs resolved against the page, so they load under /gourd-standard/ too.
+for (const [name, file] of Object.entries({
+  knock: 'GS_Btn_Knock', scale: 'GS_Btn_Scale', magnify: 'GS_Btn_Magnify', swab: 'GS_Btn_Swab',
+  rules: 'GS_Btn_Rulebook', flip: 'GS_Btn_Flip', approve: 'GS_Stamp_Approve', reject: 'GS_Stamp_Reject',
+  envelope: 'GS_Envelope_Closed', 'envelope-open': 'GS_Envelope_Open',
+})) {
+  document.documentElement.style.setProperty(`--art-${name}`, `url("${new URL('art/' + file + '.png', document.baseURI).href}")`);
+}
 const shopList = document.getElementById('shopList')!;
 const guide = document.getElementById('guide')!;
 const legend = document.getElementById('legend')!;
@@ -116,12 +134,22 @@ let shopHtml = '';
 let savedThisRun = false;
 /** Downward shift for the card when the top buttons grow tall (set by layout). */
 let topShift = 0;
+/** Right edge the HUD may use, left of BOOK. */
+let hudRight = 356;
 
 function setMuted(m: boolean) {
   muted = m;
   save.muted = m;
   storeSave(save);
+  setAudioMuted(m);
 }
+setAudioMuted(muted);
+
+// Audio starts only after the first input.
+const unlock = () => unlockAudio();
+window.addEventListener('pointerdown', unlock, { capture: true });
+window.addEventListener('keydown', unlock, { capture: true });
+window.addEventListener('touchstart', unlock, { capture: true, passive: true });
 
 function restart() {
   run = createRun(seedInfo.seed);
@@ -178,6 +206,7 @@ function layout() {
   stage.style.transform = `translate(${(vw - W * scale) / 2}px, ${(vh - H * scale) / 2}px) scale(${scale})`;
   // Keep every button at least 48x48 CSS px even when the stage is scaled down.
   const minLogical = Math.ceil(48 / scale);
+  stage.style.setProperty('--min-target', Math.max(48, minLogical) + 'px');
   const all = [...Object.values(toolBtns), approveBtn, rejectBtn, pauseBtn, rulesBtn, resumeBtn, againBtn, flipBtn, closeLensBtn, closeBookBtn, envelopeBtn, muteBtn];
   for (const b of all) {
     b.style.minWidth = minLogical + 'px';
@@ -200,6 +229,7 @@ function layout() {
   legend.style.top = legendTop + 'px';
   // BOOK sits left of pause, far enough that both can grow to the 48 px minimum.
   rulesBtn.style.right = 6 + Math.max(52, minLogical) + 6 + 'px';
+  hudRight = W - (6 + Math.max(52, minLogical) + 6) - Math.max(62, minLogical) - 4;
   // SOUND sits under BOOK, top-left area is used by the meters, so it goes under pause.
   // When the top buttons grow past the card top, push the card and banner down.
   const topBtnBottom = 6 + Math.max(48, minLogical);
@@ -208,7 +238,13 @@ function layout() {
   envelopeBtn.style.top = toolTop - 6 - Math.max(50, minLogical) + 'px';
   envelopeBtn.style.height = Math.max(50, minLogical) + 'px';
   // Guided prompt sits above the tool row.
-  guide.style.top = Math.max(150, toolTop - 6 - 78) + 'px';
+  // Anchor the guide by its bottom edge, just above the tool row (or the envelope, when shown),
+  // so a long hint grows upward and never covers the buttons.
+  const envVisible = state.phase !== 'done' && envelopeOffered(state) && !state.lensOpen;
+  const guideBottomEdge = envVisible ? toolTop - 6 - Math.max(50, minLogical) - 6 : toolTop - 6;
+  guide.style.top = 'auto';
+  guide.style.bottom = H - guideBottomEdge + 'px';
+  stage.classList.toggle('short', scale < 0.97);
 }
 window.addEventListener('resize', layout);
 layout();
@@ -226,7 +262,7 @@ function doStamp(which: Stamp) {
   stamp(state, which);
 }
 function doEnvelope() {
-  if (!playing() || bookOpen) return;
+  if (!playing() || bookOpen || state.lensOpen) return;
   takeEnvelope(state);
 }
 function doFlip() {
@@ -372,16 +408,28 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- Guided prompts for the first two day-1 entries. ----
 function guideText(): string {
+  if (state.day !== 1 || state.phase === 'done') return '';
   const e = currentEntry(state);
-  if (!e || !e.guided || state.day !== 1) return '';
-  const n = `<b>Training ${state.index + 1} of 2.</b> `;
+  if (!e) return '';
+  if (e.guided) {
+    const n = `<b>Training ${state.index + 1} of 2.</b> `;
+    if (!state.knocked) {
+      return n + 'Knock on the vegetable (KNOCK button, key 1 or tap) and watch the rings.';
+    }
+    if (e.cheat === 'pumped') {
+      return n + 'Wavy rings and a SLOSH: this one is water-pumped. Stamp <b>REJECT</b> (R).';
+    }
+    return n + 'Straight rings and a THUNK: this one is honest. Stamp <b>APPROVE</b> (A).';
+  }
+  // Rest of day 1: remind the player how to check and decide, without giving the answer away.
+  const n = `<b>Entry ${state.index + 1} of ${state.entries.length}.</b> `;
   if (!state.knocked) {
-    return n + 'Knock on the vegetable (KNOCK button, key 1 or tap) and watch the rings.';
+    return n + 'Day 1 rule: water-pumped entries are banned. Use <b>KNOCK</b> (1) to check this one. Straight rings and THUNK: honest, stamp APPROVE (A). Wavy rings and SLOSH: water-pumped, stamp REJECT (R).';
   }
-  if (e.cheat === 'pumped') {
-    return n + 'Wavy rings and a SLOSH: this one is water-pumped. Stamp <b>REJECT</b> (R).';
+  if (state.lastTool === 'knock' || state.phase === 'knock') {
+    return n + 'Read the rings: straight rings and THUNK mean honest, so stamp <b>APPROVE</b> (A). Wavy rings and SLOSH mean water-pumped, so stamp <b>REJECT</b> (R).';
   }
-  return n + 'Straight rings and a THUNK: this one is honest. Stamp <b>APPROVE</b> (A).';
+  return n + 'Only the knock shows water-pumping. Use <b>KNOCK</b> (1), then stamp APPROVE (A) if honest or REJECT (R) if water-pumped. The rulebook (BOOK, H) lists the rules.';
 }
 
 function renderBook() {
@@ -489,6 +537,10 @@ function setText(id: string, text: string) {
       ending: run.ending,
       runCoins: run.coins,
       muted,
+      art: artStatus(),
+      hudRight,
+      audio: audioStatus(),
+      resultText: run.phase === 'over' ? resultText : '',
       evenings: run.evenings.map((e) => ({ ...e })),
     };
   },
@@ -517,12 +569,56 @@ function frame(now: number) {
     heat: run.eco.heat,
     twinLens: hasTwinLens(state),
     topShift,
+    hudRight,
   });
   syncDom();
+  soundCues();
   requestAnimationFrame(frame);
 }
+loadArt(() => {});
 requestAnimationFrame(frame);
 
+
+let resultText = '';
+let copyTimer = 0;
+
+/** Shareable result text: ending (wins only), correct count, envelopes taken. */
+function resultCardText(): string {
+  const t = runTotals(run);
+  const lines = ['Gourd Standard'];
+  if (run.outcome === 'win' && run.ending) lines.push('Ending: ' + ENDING_NAMES[run.ending]);
+  else lines.push('Run over on day ' + state.day);
+  lines.push('Correct: ' + t.correct + ' / ' + t.entries);
+  lines.push('Envelopes taken: ' + run.eco.envelopesTaken);
+  lines.push('Seed ' + state.seed);
+  return lines.join('\n');
+}
+
+async function copyResult() {
+  const text = resultCardText();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+  }
+  setText('copyStatus', ok ? 'Copied!' : 'Copy failed. Select the text above.');
+  window.clearTimeout(copyTimer);
+  copyTimer = window.setTimeout(() => setText('copyStatus', ''), 2500);
+}
+bindButton(copyBtn, () => void copyResult());
 
 const LOSS_TEXT: Record<string, string> = {
   trust: 'Trust fell to 0. The fair board dismissed you.',
@@ -541,7 +637,7 @@ function renderEvening() {
     setText('resCorrect', LOSS_TEXT[run.loss ?? ''] ?? 'Run over');
     setText('resDetail', 'Day ' + state.day + ': ' + sum.correct + ' / ' + state.entries.length + ' correct');
     setText('resTotal', 'Run: ' + t.correct + ' / ' + t.entries + ' correct · Envelopes taken: ' + run.eco.envelopesTaken);
-    setText('resEcon', 'Trust ' + run.eco.trust + ' · Heat ' + run.eco.heat);
+    setText('resEcon', 'Trust ' + Math.max(0, run.eco.trust) + ' · Heat ' + run.eco.heat);
     setText('resRent', ev && !ev.paid ? 'Rent ' + ev.rent + ' · You had ' + ev.coinsBefore + ' coins' : '');
     setText('resCoins', 'Coins: ' + run.coins);
     label = 'Inspect again (Enter)';
@@ -550,7 +646,7 @@ function renderEvening() {
     setText('resCorrect', 'Correct: ' + t.correct + ' / ' + t.entries);
     setText('resDetail', 'Envelopes taken: ' + run.eco.envelopesTaken);
     setText('resTotal', ev ? 'Day 5 rent ' + ev.rent + ' paid' : '');
-    setText('resEcon', 'Trust ' + run.eco.trust + ' · Heat ' + run.eco.heat);
+    setText('resEcon', 'Trust ' + Math.max(0, run.eco.trust) + ' · Heat ' + run.eco.heat);
     setText('resRent', '');
     setText('resCoins', 'Coins: ' + run.coins);
     label = 'Inspect again (Enter)';
@@ -560,7 +656,7 @@ function renderEvening() {
     setText('resDetail', 'Wrong: ' + sum.wrong + ' · Not inspected: ' + sum.unscored + ' · Envelopes: ' + sum.bribed);
     setText('resTotal', '');
     setText('resCoins', 'Earned ' + sum.earned + ' coins · Had ' + (ev ? ev.coinsBefore : sum.coins) + ' coins');
-    setText('resEcon', ev ? 'Heat ' + ev.heatBefore + ' → ' + ev.heatAfter + ' · Trust ' + run.eco.trust : '');
+    setText('resEcon', ev ? 'Heat ' + ev.heatBefore + ' → ' + ev.heatAfter + ' · Trust ' + Math.max(0, run.eco.trust) : '');
     setText('resRent', ev ? 'Rent ' + ev.rent + ' paid · Coins left ' + run.coins : '');
     label = 'Continue (Enter)';
   }
@@ -571,6 +667,14 @@ function renderEvening() {
   if (run.phase === 'shop') renderShop();
   againBtn.style.display = run.phase === 'shop' ? 'none' : '';
   if (againBtn.textContent !== label && label) againBtn.textContent = label;
+  // Result card (M4): shown when the run is over. Endings are win-only.
+  const cardOn = run.phase === 'over';
+  resultCard.classList.toggle('on', cardOn);
+  if (cardOn) {
+    resultText = resultCardText();
+    copyBtn.style.minHeight = 'var(--min-target, 48px)';
+  }
+  results.classList.toggle('shopPhase', run.phase === 'shop');
   results.dataset.phase = run.phase;
   results.dataset.outcome = run.outcome ?? '';
   results.dataset.ending = run.ending ?? '';
@@ -593,5 +697,55 @@ function renderShop() {
     shopHtml = html;
     shopList.innerHTML = html;
   }
-  setText('shopNote', run.boughtTonight ? 'Upgrade bought. Continue to the next day.' : 'Shop: one upgrade per evening. Arrows and Enter, or tap.');
+  const note = run.boughtTonight ? 'Upgrade bought. Continue to the next day.' : 'Shop: one upgrade per evening. Arrows and Enter, or tap.';
+  setText('shopNote', state.day === 1 && !run.boughtTonight ? 'Evening: rent is paid. Buy one upgrade if you like, then Continue to day 2.' : note);
+}
+
+// ---- Sound cues (M4). Each frame is compared with the previous one. ----
+let sndPhase = state.phase;
+let sndLens = false;
+let sndEnv = false;
+let sndRunPhase = run.phase;
+let sndMusic = '';
+let sndScaleWaiting = false;
+
+function soundCues() {
+  const e = currentEntry(state);
+  if (state.phase !== sndPhase) {
+    if (state.phase === 'scale') {
+      playSound('scale_creak');
+      sndScaleWaiting = true;
+    }
+    if (state.phase === 'swab') playSound('swab_squeak');
+    if (state.phase === 'magnify') playSound('lens_pop');
+    if (state.phase === 'stamp') {
+      if (state.pendingBribe) playSound('envelope_rustle');
+      // stamp_approve / stamp_reject include the thud; stamp_thud is not layered on.
+      playSound(state.pendingStamp === 'reject' ? 'stamp_reject' : 'stamp_approve');
+    }
+    if (state.phase === 'done' && run.phase !== 'over') playSound('day_end');
+    // Knock result: the knock phase ends and the rings appear.
+    if (sndPhase === 'knock' && state.knocked && e) playSound(knockClue(e).pumped ? 'knock_slosh' : 'knock_thunk');
+    // Scale finished.
+    if (sndPhase === 'scale' && sndScaleWaiting) {
+      playSound('scale_ding');
+      sndScaleWaiting = false;
+    }
+    sndPhase = state.phase;
+  }
+  // Reopening a closed lens is instant (no magnify phase).
+  if (state.lensOpen && !sndLens && state.phase === 'ready') playSound('lens_pop');
+  sndLens = state.lensOpen;
+  const env = envelopeOffered(state) && state.phase === 'ready' && !state.lensOpen;
+  if (env && !sndEnv) playSound('envelope_rustle');
+  sndEnv = env;
+  if (run.phase !== sndRunPhase) {
+    if (run.phase === 'over') playSound(run.outcome === 'win' ? 'win_sting' : 'lose_sting');
+    sndRunPhase = run.phase;
+  }
+  const music = run.phase === 'play' && state.phase !== 'done' ? 'music_game' : 'music_title';
+  if (music !== sndMusic) {
+    sndMusic = music;
+    setMusic(music);
+  }
 }
