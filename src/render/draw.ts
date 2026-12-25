@@ -110,12 +110,12 @@ function hud(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
   ctx.fillText(s.coins + 'c', 128, 32, 44);
   // Trust and Heat meters, left side under the top row.
   if (view.trust !== undefined && view.heat !== undefined) {
-    meter(ctx, 12, 40, 'TRUST', view.trust, PALETTE.blue, view.trust <= 20);
-    meter(ctx, 12, 54, 'HEAT', view.heat, PALETTE.red, view.heat >= 65);
+    meter(ctx, 12, 45, 'TRUST', view.trust, PALETTE.blue, view.trust <= 20);
+    meter(ctx, 12, 59, 'HEAT', view.heat, PALETTE.red, view.heat >= 65);
   }
   // Clock bar, to the right of the meters.
   const bx = view.trust !== undefined ? 150 : 12;
-  const by = view.trust !== undefined ? 46 : 58;
+  const by = view.trust !== undefined ? 62 : 58;
   const bwid = 336 - (bx - 12);
   ctx.fillStyle = '#fff8e8';
   rr(ctx, bx, by, bwid, 10, 5);

@@ -37,8 +37,7 @@ app.innerHTML = `
     <button id="approve" type="button">APPROVE<span class="key">A</span></button>
     <button id="reject" type="button">REJECT<span class="key">R</span></button>
     <button id="envelope" type="button" aria-label="Take envelope">ENVELOPE<span class="key">B</span><span class="pay" id="envPay"></span></button>
-    <button id="mute" type="button" aria-label="Mute">SOUND<span class="key">M</span></button>
-    <div id="legend">Tools: 1-4 &middot; Approve: A &middot; Reject: R &middot; Envelope: B &middot; Book: H &middot; Pause: P</div>
+    <div id="legend">Tools: 1-4 &middot; Approve: A &middot; Reject: R &middot; Envelope: B Envelope: B &middot; Book: H &middot; Pause: Pmiddot; Book: H Envelope: B &middot; Book: H &middot; Pause: Pmiddot; Pause: P Envelope: B &middot; Book: H &middot; Pause: Pmiddot; Mute: M</div>
     <div id="guide" role="status" aria-live="polite"></div>
     <div id="rulebook" class="overlay sheet" role="dialog" aria-label="Rulebook"><div class="panel book">
       <h2>Rulebook <span id="bookDay"></span></h2>
@@ -48,7 +47,7 @@ app.innerHTML = `
       <p class="small">The clock keeps running while the rulebook is open.</p>
       <button id="closeBook" type="button">Close (H)</button>
     </div></div>
-    <div id="pauseOverlay" class="overlay" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><p>The clock is stopped.</p><button id="resume" type="button">Resume (P)</button></div></div>
+    <div id="pauseOverlay" class="overlay" role="dialog" aria-label="Paused"><div class="panel"><h2>Paused</h2><p>The clock is stopped.</p><button id="resume" type="button">Resume (P)</button><button id="mute" type="button" aria-label="Mute">Sound: on (M)</button></div></div>
     <div id="results" class="overlay" role="dialog" aria-label="Results"><div class="panel">
       <h1>Gourd Standard</h1>
       <h2 id="resTitle">Day 1 results</h2>
@@ -201,7 +200,6 @@ function layout() {
   // BOOK sits left of pause, far enough that both can grow to the 48 px minimum.
   rulesBtn.style.right = 6 + Math.max(52, minLogical) + 6 + 'px';
   // SOUND sits under BOOK, top-left area is used by the meters, so it goes under pause.
-  muteBtn.style.top = 6 + Math.max(48, minLogical) + 4 + 'px';
   // When the top buttons grow past the card top, push the card and banner down.
   const topBtnBottom = 6 + Math.max(48, minLogical);
   topShift = Math.max(0, topBtnBottom + 4 - 76);
@@ -423,9 +421,9 @@ function syncDom() {
   envelopeBtn.style.visibility = envShown ? 'visible' : 'hidden';
   envelopeBtn.disabled = blocked || !envShown;
   if (envShown) setText('envPay', '+' + (state.day <= 3 ? 25 : 40));
-  muteBtn.style.visibility = done ? 'hidden' : 'visible';
-  const muteLabel = muted ? 'MUTED' : 'SOUND';
-  if (muteBtn.firstChild && muteBtn.firstChild.textContent !== muteLabel) muteBtn.firstChild.textContent = muteLabel;
+  muteBtn.style.visibility = 'visible';
+  const muteLabel = muted ? 'Sound: muted (M)' : 'Sound: on (M)';
+  if (muteBtn.textContent !== muteLabel) muteBtn.textContent = muteLabel;
   const lensReady = lensShown && state.phase === 'ready' && !state.paused && !bookOpen;
   flipBtn.disabled = closeLensBtn.disabled = !lensReady;
   const guided = !!currentEntry(state)?.guided && state.day === 1;
@@ -479,6 +477,18 @@ function setText(id: string, text: string) {
       results: state.results.map((r) => ({ ...r })),
       summary: summarize(state),
       history: run.history.map((h) => ({ ...h })),
+      envelopeOffered: envelopeOffered(state) && state.phase !== 'done',
+      trust: run.eco.trust,
+      heat: run.eco.heat,
+      envelopesTaken: run.eco.envelopesTaken,
+      upgrades: [...run.eco.upgrades],
+      runPhase: run.phase,
+      outcome: run.outcome,
+      loss: run.loss,
+      ending: run.ending,
+      runCoins: run.coins,
+      muted,
+      evenings: run.evenings.map((e) => ({ ...e })),
     };
   },
 };

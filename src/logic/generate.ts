@@ -124,7 +124,7 @@ export function generateDay(seed: number, day: number): Entry[] {
 
   // Envelopes come from their own stream, so adding them leaves the M2 queues unchanged.
   const envelopes = envelopeFlags(seed, day, cheats);
-  const growers = rng.shuffle(GROWERS);
+  const growers = day === 5 ? dayFiveGrowers(seed, rng) : rng.shuffle(GROWERS);
   return cheats.map((cheat, i) => {
     const vegetable = VEGETABLES[rng.int(VEGETABLES.length)];
     const [lo, hi] = weightRange(vegetable);
@@ -165,4 +165,16 @@ export function envelopeFlags(seed: number, day: number, cheats: readonly (Cheat
   for (const i of rng.shuffle(cheaterIdx).slice(0, nCheat)) flags[i] = true;
   for (const i of rng.shuffle(honestIdx).slice(0, nHonest)) flags[i] = true;
   return flags;
+}
+
+/**
+ * Day 5 has 9 entries and 8 growers. The first 8 are the usual seeded shuffle (same draws as
+ * before), and the 9th is a returning grower from a separate stream, never the 8th grower again.
+ */
+function dayFiveGrowers(seed: number, rng: { shuffle<T>(a: readonly T[]): T[] }): Grower[] {
+  const eight = rng.shuffle(GROWERS);
+  const extra = createRng(daySeed(seed, 205));
+  let pick = GROWERS[extra.int(GROWERS.length)];
+  if (pick.name === eight[eight.length - 1].name) pick = GROWERS[(GROWERS.indexOf(pick) + 1) % GROWERS.length];
+  return [...eight, pick];
 }
