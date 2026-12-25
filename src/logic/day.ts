@@ -116,21 +116,21 @@ function startTool(s: DayState, phase: Phase): void {
 
 /** Start a knock. Returns true if the knock started. Input outside 'ready' is ignored, never queued. */
 export function knock(s: DayState): boolean {
-  if (!acceptsInput(s) || s.knocked) return false;
+  if (!acceptsInput(s) || s.knocked || s.lensOpen) return false;
   s.lastTool = 'knock';
   startTool(s, 'knock');
   return true;
 }
 
 export function scale(s: DayState): boolean {
-  if (!acceptsInput(s) || s.scaled) return false;
+  if (!acceptsInput(s) || s.scaled || s.lensOpen) return false;
   s.lastTool = 'scale';
   startTool(s, 'scale');
   return true;
 }
 
 export function swab(s: DayState): boolean {
-  if (!acceptsInput(s) || s.swabbed) return false;
+  if (!acceptsInput(s) || s.swabbed || s.lensOpen) return false;
   s.lastTool = 'swab';
   startTool(s, 'swab');
   return true;
@@ -141,7 +141,12 @@ export function swab(s: DayState): boolean {
  * closed lens is instant and shows the last examined side.
  */
 export function magnify(s: DayState): boolean {
-  if (!acceptsInput(s) || s.lensOpen) return false;
+  if (!acceptsInput(s)) return false;
+  if (s.lensOpen) {
+    // Pressing magnify again while the lens is open closes it (instant), so the keyboard can close it.
+    s.lensOpen = false;
+    return true;
+  }
   s.lastTool = 'magnify';
   if (s.magnified) {
     s.lensOpen = true;

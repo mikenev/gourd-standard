@@ -121,7 +121,8 @@ function toolIcons(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
   if (s.knocked) icons.push({ kind: 'knock', bad: knockClue(e).pumped });
   if (s.scaled) icons.push({ kind: 'scale', bad: scaleClue(e).over });
   if (s.magnified) {
-    const seam = magnifyClue(e, 'front').seam || magnifyClue(e, 'back').seam;
+    // Only sides already examined count, so a back seam is not revealed before the flip.
+    const seam = magnifyClue(e, 'front').seam || (s.flipped && magnifyClue(e, 'back').seam);
     icons.push({ kind: 'magnify', bad: seam });
   }
   if (s.swabbed) icons.push({ kind: 'swab', bad: swabClue(e).paint });

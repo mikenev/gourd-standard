@@ -349,3 +349,31 @@ describe('5-day run', () => {
     }
   });
 });
+
+describe('review fixes', () => {
+  it('other tools are ignored while the lens is open; pressing magnify again closes it', () => {
+    const s = createDay(7);
+    settle(s);
+    magnify(s);
+    tick(s, 1.0);
+    expect(s.lensOpen).toBe(true);
+    expect(knock(s)).toBe(false);
+    expect(scale(s)).toBe(false);
+    expect(swab(s)).toBe(false);
+    expect(s.phase).toBe('ready');
+    expect(magnify(s)).toBe(true);
+    expect(s.lensOpen).toBe(false);
+  });
+
+  it('a back-side glue seam is only known after the flip', () => {
+    for (const seed of SEEDS.slice(0, 300)) {
+      const q = generateDay(seed, 3);
+      const e = q.find((x) => x.glueSide === 'back');
+      if (!e) continue;
+      expect(magnifyClue(e, 'front').seam).toBe(false);
+      expect(magnifyClue(e, 'back').seam).toBe(true);
+      return;
+    }
+    throw new Error('no back-glued entry');
+  });
+});

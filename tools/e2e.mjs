@@ -84,7 +84,7 @@ async function center(page, sel) {
 }
 
 const SEL = { knock: '#knock', scale: '#scale', magnify: '#magnify', swab: '#swab', flip: '#flip', close: '#closeLens', approve: '#approve', reject: '#reject', rules: '#rules', pause: '#pause', again: '#again' };
-const KEY = { knock: '1', scale: '2', magnify: '3', swab: '4', flip: 'f', approve: 'a', reject: 'r', rules: 'h', pause: 'p' };
+const KEY = { knock: '1', scale: '2', magnify: '3', swab: '4', flip: 'f', close: '3', approve: 'a', reject: 'r', rules: 'h', pause: 'p' };
 
 function inputs(mode) {
   const click = async (page, sel) => {
