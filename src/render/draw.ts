@@ -21,6 +21,13 @@ export interface View {
   /** Seconds since the stamp started. */
   stampTime: number;
   scale: number;
+  /** Trust and Heat for the HUD (M3). */
+  trust?: number;
+  heat?: number;
+  /** Twin Lens owned: the lens shows both sides. */
+  twinLens?: boolean;
+  /** Extra downward shift of the card and banner when the top buttons grow tall. */
+  topShift?: number;
 }
 
 export const CHEAT_NAMES: Record<Cheat, string> = {
@@ -84,7 +91,7 @@ function booth(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(0, 390, W, 3);
 }
 
-function hud(ctx: CanvasRenderingContext2D, s: DayState) {
+function hud(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
   ctx.fillStyle = PALETTE.ink;
   ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
@@ -98,21 +105,58 @@ function hud(ctx: CanvasRenderingContext2D, s: DayState) {
   ctx.fillStyle = PALETTE.ink;
   ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(s.coins + ' coins', 222, 32, 84);
-  // Clock bar.
+  // Coins sit left of the clock, clear of the BOOK and pause buttons on short screens.
+  ctx.textAlign = 'left';
+  ctx.textAlign = 'right';
+  ctx.fillText(s.coins + 'c', 150, 32, 30);
+  // Trust and Heat meters, left side under the top row.
+  if (view.trust !== undefined && view.heat !== undefined) {
+    meter(ctx, 12, 45, 'TRUST', view.trust, PALETTE.blue, view.trust <= 20);
+    meter(ctx, 12, 59, 'HEAT', view.heat, PALETTE.red, view.heat >= 65);
+  }
+  // Clock bar, to the right of the meters.
+  const bx = view.trust !== undefined ? 150 : 12;
+  const by = view.trust !== undefined ? 62 : 58;
+  const bwid = 336 - (bx - 12);
   ctx.fillStyle = '#fff8e8';
-  rr(ctx, 12, 58, 336, 10, 5);
+  rr(ctx, bx, by, bwid, 10, 5);
   ctx.fill();
-  const bw = 336 * Math.max(0, Math.min(1, s.clock / DAY_SECONDS));
+  const bw = bwid * Math.max(0, Math.min(1, s.clock / DAY_SECONDS));
   if (bw > 0.5) {
     ctx.fillStyle = secs <= 10 ? PALETTE.red : PALETTE.leaf;
-    rr(ctx, 12, 58, Math.max(bw, 10), 10, 5);
+    rr(ctx, bx, by, Math.max(bw, 10), 10, 5);
     ctx.fill();
   }
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2;
-  rr(ctx, 12, 58, 336, 10, 5);
+  rr(ctx, bx, by, bwid, 10, 5);
   ctx.stroke();
+}
+
+function meter(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: number, color: string, warn: boolean) {
+  ctx.fillStyle = warn ? PALETTE.red : PALETTE.ink;
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 4);
+  const bx = x + 36;
+  const w = 60;
+  ctx.fillStyle = '#fff8e8';
+  rr(ctx, bx, y, w, 8, 4);
+  ctx.fill();
+  const fw = w * Math.max(0, Math.min(100, value)) / 100;
+  if (fw > 0.5) {
+    ctx.fillStyle = color;
+    rr(ctx, bx, y, Math.max(fw, 6), 8, 4);
+    ctx.fill();
+  }
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.5;
+  rr(ctx, bx, y, w, 8, 4);
+  ctx.stroke();
+  ctx.fillStyle = warn ? PALETTE.red : PALETTE.ink;
+  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  ctx.fillText(String(value), bx + w + 4, y + 4);
 }
 
 /** Small result icons for used tools, drawn on the card. */
@@ -220,7 +264,9 @@ function splat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c
   ctx.restore();
 }
 
-function card(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
+function card(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, shift = 0) {
+  ctx.save();
+  ctx.translate(0, shift);
   ctx.fillStyle = '#fff8e8';
   rr(ctx, 16, 76, 328, 76, 10);
   ctx.fill();
@@ -241,6 +287,7 @@ function card(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
   ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
   ctx.fillText(s.index + 1 + '/' + s.entries.length, 332, 93);
   if (s.phase !== 'slide') toolIcons(ctx, s, e);
+  ctx.restore();
 }
 
 /** Day 5 amendment banner. */
@@ -509,9 +556,11 @@ function zigzag(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: numbe
 }
 
 /** Lens overlay: shows the front or back of the vegetable. */
-function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
+function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, view: View) {
+  const twin = !!view.twinLens;
   const side = s.lensSide;
   const c = magnifyClue(e, side);
+  const twinSeam = twin && (magnifyClue(e, 'front').seam || magnifyClue(e, 'back').seam);
   ctx.save();
   ctx.fillStyle = 'rgba(42,33,24,0.35)';
   ctx.fillRect(0, 150, W, 262);
@@ -541,7 +590,7 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
     ctx.arc(cx, cy + 62, 9, 0, Math.PI * 2);
     ctx.stroke();
   }
-  if (c.seam) {
+  if (twin ? twinSeam : c.seam) {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 5;
     zigzag(ctx, cx - 80, cy - 10, cx + 80, cy + 14, 9, 12);
@@ -569,11 +618,12 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
   ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(side === 'front' ? 'FRONT' : 'BACK', 68, 173);
-  labelBox(ctx, 180, 380, c.seam ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
+  ctx.fillText(twin ? 'BOTH SIDES' : side === 'front' ? 'FRONT' : 'BACK', 68, 173);
+  const seamShown = twin ? twinSeam : c.seam;
+  labelBox(ctx, 180, 380, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.5;
-    if (c.seam) zigzag(ctx, ix - 9, iy, ix + 9, iy, 5, 6);
+    if (seamShown) zigzag(ctx, ix - 9, iy, ix + 9, iy, 5, 6);
     else {
       ctx.beginPath();
       ctx.moveTo(ix - 5, iy);
@@ -613,7 +663,8 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
   ctx.save();
   ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
   booth(ctx);
-  hud(ctx, s);
+  hud(ctx, s, view);
+  const shift = view.topShift ?? 0;
   const e = s.entries[Math.min(s.index, s.entries.length - 1)];
   if (s.phase !== 'done' && e) {
     // Slide in from the right over 0.4 s.
@@ -624,8 +675,11 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     }
     ctx.save();
     ctx.translate(dx, 0);
-    card(ctx, s, e);
+    card(ctx, s, e, shift);
+    ctx.save();
+    ctx.translate(0, shift);
     banner(ctx, s);
+    ctx.restore();
     const knocking = s.phase === 'knock';
     const bob = knocking ? Math.sin(s.phaseTime * 30) * 2 : 0;
     const cy = 268;
@@ -634,7 +688,7 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
 if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e);
         else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, view.clueTime);
         else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy - 8, view.clueTime);
-      if (s.lensOpen && s.phase !== 'stamp') lens(ctx, s, e);
+      if (s.lensOpen && s.phase !== 'stamp') lens(ctx, s, e, view);
     }
     const busy = TOOL_TEXT[s.phase];
     if (busy && !(s.lensOpen && s.phase === 'flip')) {

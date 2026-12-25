@@ -47,3 +47,28 @@ export function honestEnvelopeCount(honest: number, day: number): number {
   if (day < 2) return 0;
   return roundHalfUp(honest * HONEST_ENVELOPE_FRACTION);
 }
+// Heat limits and decay.
+export const HEAT_LOSE = 100;
+export const HEAT_POKER_FACE_DECAY = 25;
+
+// Upgrades: one purchase per evening, offered after days 1-4, each once per run.
+export type UpgradeId = 'goodEar' | 'quickScale' | 'twinLens' | 'pokerFace';
+export interface UpgradeInfo {
+  id: UpgradeId;
+  name: string;
+  cost: number;
+  text: string;
+}
+export const UPGRADES: readonly UpgradeInfo[] = [
+  { id: 'goodEar', name: 'Good Ear', cost: 40, text: 'Knock takes 0.5 s' },
+  { id: 'quickScale', name: 'Quick Scale', cost: 40, text: 'Scale takes 0.75 s' },
+  { id: 'twinLens', name: 'Twin Lens', cost: 60, text: 'Both sides in 1.0 s, no flip' },
+  { id: 'pokerFace', name: 'Poker Face', cost: 50, text: 'Heat falls 25 per day, not 10' },
+];
+export const GOOD_EAR_KNOCK_SECONDS = 0.5;
+export const QUICK_SCALE_SECONDS = 0.75;
+export const LAST_SHOP_DAY = 4;
+
+// Endings (wins only).
+export const BLUE_RIBBON_CORRECT = 34;
+export const CROOKED_ENVELOPES = 3;

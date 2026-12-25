@@ -83,7 +83,7 @@ async function center(page, sel) {
   });
 }
 
-const SEL = { knock: '#knock', scale: '#scale', magnify: '#magnify', swab: '#swab', flip: '#flip', close: '#closeLens', approve: '#approve', reject: '#reject', rules: '#rules', pause: '#pause', again: '#again' };
+const SEL = { knock: '#knock', scale: '#scale', magnify: '#magnify', swab: '#swab', flip: '#flip', close: '#closeLens', approve: '#approve', reject: '#reject', rules: '#rules', pause: '#pause', again: '#again', cont: '#shopList .cont' };
 const KEY = { knock: '1', scale: '2', magnify: '3', swab: '4', flip: 'f', close: '3', approve: 'a', reject: 'r', rules: 'h', pause: 'p' };
 
 function inputs(mode) {
@@ -151,7 +151,7 @@ async function playRun(mode, base, viewport, seed = 123) {
     await sleep(100);
     if (day < 5) {
       if (mode === 'keyboard') await page.keyboard.press('Enter');
-      else await input.act(page, 'again');
+      else await input.act(page, 'cont');
       await page.waitForFunction((d) => window.__gourd.snapshot().day === d && window.__gourd.snapshot().phase !== 'done', { timeout: 5000 }, day + 1);
     }
   }
@@ -170,7 +170,7 @@ try {
     const allCorrect = r.days.every((d) => d.summary.correct === d.results && d.summary.wrong === 0);
     check(`${mode}: 5 days played, entries per day 6,7,8,8,9`, JSON.stringify(counts) === JSON.stringify([6, 7, 8, 8, 9]), JSON.stringify(counts));
     check(`${mode}: every entry scored correctly using its own tool (incl. day 5 amendment)`, r.days.length === 5 && allCorrect, JSON.stringify(r.days.map((d) => d.summary.correct)));
-    check(`${mode}: coins 20 + 38 x 10 = 400`, r.end.coins === 400, 'coins ' + r.end.coins);
+    check(`${mode}: coins 20 + 38 x 10 - rent 250 = 150`, r.end.runCoins === 150, 'coins ' + r.end.coins);
     check(`${mode}: final results shown after day 5`, r.end.phase === 'done' && r.end.day === 5 && await r.page.$eval('#results', (el) => el.classList.contains('on')));
     check(`${mode}: final button says Inspect again`, (await r.page.$eval('#again', (el) => el.textContent)).includes('Inspect again'));
     check(`${mode}: day 5 amendment matches the seed`, r.days[4]?.amendment === gen.amendmentForSeed(123), String(r.days[4]?.amendment));
@@ -290,7 +290,7 @@ try {
 
   // ---- Subfolder path, as on GitHub Pages under /gourd-standard/. ----
   const sub = await playRun('mouse', SUB, {});
-  check('subfolder: full 5-day run plays and scores correctly', sub.days.length === 5 && sub.days.every((d) => d.summary.wrong === 0) && sub.end.coins === 400);
+  check('subfolder: full 5-day run plays and scores correctly', sub.days.length === 5 && sub.days.every((d) => d.summary.wrong === 0) && sub.end.runCoins === 150);
   check('subfolder: same seed gives the same run', JSON.stringify(sub.growers) === firstSig);
   const assets = await sub.page.evaluate(() => [...document.querySelectorAll('script[src],link[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')));
   check('subfolder: asset URLs are relative', assets.every((a) => a.startsWith('./') || a.startsWith('data:')), assets.join(' '));
@@ -302,7 +302,7 @@ try {
   const ai = inputs('mouse');
   for (let day = 1; day < 5; day++) {
     await playDay(am.page, ai, 123);
-    await ai.act(am.page, 'again');
+    await ai.act(am.page, 'cont');
     await am.page.waitForFunction((d) => window.__gourd.snapshot().day === d && window.__gourd.snapshot().phase !== 'done', { timeout: 5000 }, day + 1);
   }
   const amendment = gen.amendmentForSeed(123);
