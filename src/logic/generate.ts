@@ -1,5 +1,5 @@
 import { createRng } from './rng';
-import { ENTRIES_PER_DAY, cheatersForDay } from './constants';
+import { ENTRIES_PER_DAY, cheaterEnvelopeCount, cheatersForDay, honestEnvelopeCount } from './constants';
 
 export type Vegetable = 'pumpkin' | 'marrow' | 'beet' | 'onion';
 export type Cheat = 'pumped' | 'rocks' | 'glued' | 'painted';
@@ -23,6 +23,8 @@ export interface Entry {
   scaleWeight: number;
   /** Which side carries the glue seam for a glued entry (50/50); null otherwise. */
   glueSide: Side | null;
+  /** The grower slides an envelope across with this entry (days 2-5 only). */
+  envelope: boolean;
 }
 
 export const GROWERS: readonly Grower[] = [
@@ -120,6 +122,8 @@ export function generateDay(seed: number, day: number): Entry[] {
     cheats.push(...rng.shuffle(slots));
   }
 
+  // Envelopes come from their own stream, so adding them leaves the M2 queues unchanged.
+  const envelopes = envelopeFlags(seed, day, cheats);
   const growers = rng.shuffle(GROWERS);
   return cheats.map((cheat, i) => {
     const vegetable = VEGETABLES[rng.int(VEGETABLES.length)];
@@ -136,6 +140,7 @@ export function generateDay(seed: number, day: number): Entry[] {
       guided: day === 1 && i < 2,
       scaleWeight,
       glueSide,
+      envelope: envelopes[i],
     };
   });
 }
@@ -143,4 +148,21 @@ export function generateDay(seed: number, day: number): Entry[] {
 /** Compact description of a queue, handy for tests and debugging. */
 export function queueSignature(entries: readonly Entry[]): string {
   return entries.map((e) => (e.cheat ?? 'honest')[0]).join('');
+}
+
+/**
+ * Which entries offer an envelope. Days 2-5 only. Cheaters: round-half-up of 40%, at least 1.
+ * Honest growers: round-half-up of 15%. Picked with a seeded shuffle of each group.
+ */
+export function envelopeFlags(seed: number, day: number, cheats: readonly (Cheat | null)[]): boolean[] {
+  const flags = cheats.map(() => false);
+  if (day < 2) return flags;
+  const rng = createRng(daySeed(seed, 100 + day));
+  const cheaterIdx = cheats.map((c, i) => (c !== null ? i : -1)).filter((i) => i >= 0);
+  const honestIdx = cheats.map((c, i) => (c === null ? i : -1)).filter((i) => i >= 0);
+  const nCheat = Math.min(cheaterIdx.length, cheaterEnvelopeCount(cheaterIdx.length, day));
+  const nHonest = Math.min(honestIdx.length, honestEnvelopeCount(honestIdx.length, day));
+  for (const i of rng.shuffle(cheaterIdx).slice(0, nCheat)) flags[i] = true;
+  for (const i of rng.shuffle(honestIdx).slice(0, nHonest)) flags[i] = true;
+  return flags;
 }

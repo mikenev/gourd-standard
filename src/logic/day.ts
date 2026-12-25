@@ -8,7 +8,16 @@ import {
   SLIDE_IN_SECONDS,
   STAMP_SECONDS,
   STARTING_COINS,
+  STARTING_TRUST,
   SWAB_SECONDS,
+  TRUST_APPROVE_BANNED,
+  TRUST_REJECT_LEGAL,
+  ENVELOPE_PAYOUT,
+  ENVELOPE_HEAT,
+  HEAT_LOSE,
+  GOOD_EAR_KNOCK_SECONDS,
+  QUICK_SCALE_SECONDS,
+  type UpgradeId,
 } from './constants';
 import { amendmentForSeed, generateDay, type Cheat, type Entry, type Side } from './generate';
 import type { Tool } from './clues';
@@ -16,6 +25,21 @@ import type { Tool } from './clues';
 export type Stamp = 'approve' | 'reject';
 export type Phase = 'slide' | 'ready' | 'knock' | 'scale' | 'magnify' | 'flip' | 'swab' | 'stamp' | 'done';
 export type Outcome = 'correct' | 'wrong' | 'unscored';
+
+/** Economy carried across the days of a run. The day updates it as entries are stamped. */
+export interface DayEconomy {
+  trust: number;
+  heat: number;
+  envelopesTaken: number;
+  upgrades: readonly UpgradeId[];
+}
+
+export function freshEconomy(): DayEconomy {
+  return { trust: STARTING_TRUST, heat: 0, envelopesTaken: 0, upgrades: [] };
+}
+
+/** Why a day stopped early with an immediate loss, if it did. */
+export type DayLoss = 'trust' | 'heat' | null;
 
 export interface EntryResult {
   index: number;
@@ -50,9 +74,17 @@ export interface DayState {
   pendingStamp: Stamp | null;
   results: EntryResult[];
   /** Why the day ended. */
-  endReason: 'queue' | 'clock' | null;
+  endReason: 'queue' | 'clock' | 'lost' | null;
   /** Day 5 only: the cheat that is legal today. */
   amendment: Cheat | null;
+  /** Run economy (shared object with the run). */
+  eco: DayEconomy;
+  /** True while the pending stamp came from taking the envelope. */
+  pendingBribe: boolean;
+  /** Whether each stamped entry was settled with its envelope. */
+  bribed: boolean[];
+  /** Set when Trust hit 0 or Heat hit 100 during this day. */
+  lost: DayLoss;
 }
 
 export const TOOL_PHASES: readonly Phase[] = ['knock', 'scale', 'magnify', 'flip', 'swab'];
@@ -61,8 +93,9 @@ export function isToolPhase(p: Phase): boolean {
   return TOOL_PHASES.includes(p);
 }
 
-export function createDay(seed: number, day = 1, coins = STARTING_COINS): DayState {
+export function createDay(seed: number, day = 1, coins = STARTING_COINS, eco: DayEconomy = freshEconomy()): DayState {
   return {
+    eco,
     seed,
     day,
     entries: generateDay(seed, day),
@@ -84,6 +117,9 @@ export function createDay(seed: number, day = 1, coins = STARTING_COINS): DaySta
     results: [],
     endReason: null,
     amendment: day === 5 ? amendmentForSeed(seed) : null,
+    pendingBribe: false,
+    bribed: [],
+    lost: null,
   };
 }
 
@@ -156,9 +192,14 @@ export function magnify(s: DayState): boolean {
   return true;
 }
 
+/** True if the Twin Lens upgrade is owned (both sides shown, no flip). */
+export function hasTwinLens(s: DayState): boolean {
+  return s.eco.upgrades.includes('twinLens');
+}
+
 /** Flip the vegetable while the lens is open. Takes 1.0 s. */
 export function flip(s: DayState): boolean {
-  if (!acceptsInput(s) || !s.lensOpen) return false;
+  if (!acceptsInput(s) || !s.lensOpen || hasTwinLens(s)) return false;
   startTool(s, 'flip');
   return true;
 }
@@ -179,10 +220,30 @@ export function useTool(s: DayState, tool: Tool): boolean {
   }
 }
 
+/** True if the current entry offers an envelope that can be taken now. */
+export function envelopeOffered(s: DayState): boolean {
+  const e = currentEntry(s);
+  return !!e && e.envelope && s.day >= 2;
+}
+
+/**
+ * Take the envelope. Stamps APPROVE; the payout replaces the stamp fee and Heat rises by 35.
+ * Returns true if it was accepted.
+ */
+export function takeEnvelope(s: DayState): boolean {
+  if (!acceptsInput(s) || !envelopeOffered(s)) return false;
+  s.pendingStamp = 'approve';
+  s.pendingBribe = true;
+  s.phase = 'stamp';
+  s.phaseTime = 0;
+  return true;
+}
+
 /** Stamp the current entry. Returns true if the stamp was accepted. */
 export function stamp(s: DayState, which: Stamp): boolean {
   if (!acceptsInput(s)) return false;
   s.pendingStamp = which;
+  s.pendingBribe = false;
   s.phase = 'stamp';
   s.phaseTime = 0;
   return true;
@@ -193,13 +254,14 @@ export function setPaused(s: DayState, paused: boolean): void {
   s.paused = paused;
 }
 
-function finishDay(s: DayState, reason: 'queue' | 'clock'): void {
+function finishDay(s: DayState, reason: 'queue' | 'clock' | 'lost'): void {
   for (let i = s.results.length; i < s.entries.length; i++) {
     s.results.push({ index: i, outcome: 'unscored', stamp: null });
   }
   s.phase = 'done';
   s.endReason = reason;
   s.pendingStamp = null;
+  s.pendingBribe = false;
   s.lensOpen = false;
 }
 
@@ -217,10 +279,34 @@ function resetEntryTools(s: DayState): void {
 function resolveStamp(s: DayState): void {
   const entry = s.entries[s.index];
   const which = s.pendingStamp!;
-  const ok = isCorrect(entry, which, s.amendment);
+  const bribe = s.pendingBribe;
+  const want = correctStamp(entry, s.amendment);
+  // A bribed approval of a banned cheat does not count as correct.
+  const ok = want === which;
   s.results.push({ index: s.index, outcome: ok ? 'correct' : 'wrong', stamp: which });
-  if (ok) s.coins += CORRECT_STAMP_COINS;
+  s.bribed.push(bribe);
+  if (bribe) {
+    // The envelope payout replaces the stamp fee in every case. Trust is not reduced.
+    s.coins += ENVELOPE_PAYOUT[s.day] ?? 0;
+    s.eco.heat += ENVELOPE_HEAT;
+    s.eco.envelopesTaken += 1;
+  } else {
+    if (ok) s.coins += CORRECT_STAMP_COINS;
+    else if (which === 'approve') s.eco.trust += TRUST_APPROVE_BANNED;
+    else s.eco.trust += TRUST_REJECT_LEGAL;
+  }
   s.pendingStamp = null;
+  s.pendingBribe = false;
+  if (s.eco.trust <= 0) {
+    s.lost = 'trust';
+    finishDay(s, 'lost');
+    return;
+  }
+  if (s.eco.heat >= HEAT_LOSE) {
+    s.lost = 'heat';
+    finishDay(s, 'lost');
+    return;
+  }
   if (s.index + 1 >= s.entries.length) {
     finishDay(s, 'queue');
     return;
@@ -238,11 +324,11 @@ function resolveStamp(s: DayState): void {
 
 const EPS = 1e-9;
 
-function toolDuration(p: Phase): number {
+export function toolDuration(p: Phase, upgrades: readonly UpgradeId[] = []): number {
   switch (p) {
     case 'slide': return SLIDE_IN_SECONDS;
-    case 'knock': return KNOCK_SECONDS;
-    case 'scale': return SCALE_SECONDS;
+    case 'knock': return upgrades.includes('goodEar') ? GOOD_EAR_KNOCK_SECONDS : KNOCK_SECONDS;
+    case 'scale': return upgrades.includes('quickScale') ? QUICK_SCALE_SECONDS : SCALE_SECONDS;
     case 'magnify': return MAGNIFY_SECONDS;
     case 'flip': return FLIP_SECONDS;
     case 'swab': return SWAB_SECONDS;
@@ -259,6 +345,8 @@ function finishTool(s: DayState): void {
       s.magnified = true;
       s.lensOpen = true;
       s.lensSide = 'front';
+      // Twin Lens shows both sides at once, so the back counts as examined.
+      if (s.eco.upgrades.includes('twinLens')) s.flipped = true;
       break;
     case 'flip':
       s.lensSide = s.lensSide === 'front' ? 'back' : 'front';
@@ -283,7 +371,7 @@ export function tick(s: DayState, dt: number): void {
     const toClockEnd = clockWasRunning ? s.clock : Infinity;
 
     if (s.phase === 'slide' || isToolPhase(s.phase)) {
-      const dur = toolDuration(s.phase);
+      const dur = toolDuration(s.phase, s.eco.upgrades);
       const toPhaseEnd = dur - s.phaseTime;
       const step = Math.min(remaining, toPhaseEnd, toClockEnd);
       s.phaseTime += step;
@@ -336,12 +424,19 @@ export interface DaySummary {
   unscored: number;
   coins: number;
   earned: number;
-  endReason: 'queue' | 'clock' | null;
+  endReason: 'queue' | 'clock' | 'lost' | null;
+  bribed: number;
 }
 
 export function summarize(s: DayState): DaySummary {
   const correct = s.results.filter((r) => r.outcome === 'correct').length;
   const wrong = s.results.filter((r) => r.outcome === 'wrong').length;
   const unscored = s.results.filter((r) => r.outcome === 'unscored').length;
-  return { correct, wrong, unscored, coins: s.coins, earned: correct * CORRECT_STAMP_COINS, endReason: s.endReason };
+  const bribed = s.bribed.filter(Boolean).length;
+  let earned = 0;
+  s.results.forEach((r, i) => {
+    if (s.bribed[i]) earned += ENVELOPE_PAYOUT[s.day] ?? 0;
+    else if (r.outcome === 'correct') earned += CORRECT_STAMP_COINS;
+  });
+  return { correct, wrong, unscored, coins: s.coins, earned, endReason: s.endReason, bribed };
 }
