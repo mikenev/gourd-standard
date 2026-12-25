@@ -148,3 +148,17 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 .panel p { margin: 6px 0; font-size: 16px; }
 .panel .big { font-size: 22px; font-weight: bold; }
 .panel button { position: static; width: 220px; height: 52px; margin: 14px auto 0; font-size: 18px; background: #f2c14e; }
+
+/* M3: envelope, mute, shop. */
+#envelope { right: 8px; width: 124px; height: 50px; font-size: 15px; background: #fff8e8; border-style: dashed; visibility: hidden; }
+#envelope .pay { font-size: 12px; font-weight: normal; }
+#mute { right: 6px; top: 58px; width: 52px; height: 40px; font-size: 11px; }
+#results .panel { width: 330px; padding: 12px 14px; max-height: 628px; overflow: hidden; }
+#results .panel p { margin: 4px 0; font-size: 15px; }
+#shop { display: none; margin-top: 6px; }
+#shopList { display: flex; flex-direction: column; gap: 6px; }
+.panel button.shopItem { position: static; width: 100%; height: 48px; margin: 0; font-size: 15px; background: #fff8e8; flex-direction: column; }
+.panel button.shopItem small { font-size: 11px; font-weight: normal; }
+.panel button.shopItem.sel { outline: 3px solid var(--blue); outline-offset: 1px; background: #f2c14e; }
+.panel button.shopItem.cont { background: var(--leaf); color: #fff; }
+#results .panel button { margin-top: 8px; }

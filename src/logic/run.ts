@@ -197,14 +197,13 @@ export function nextDay(run: RunState): void {
   run.current = createDay(run.seed, run.day, run.coins, run.eco);
 }
 
-export function runTotals(run: RunState): { correct: number; wrong: number; unscored: number; entries: number; bribed: number } {
-  const t = { correct: 0, wrong: 0, unscored: 0, entries: 0, bribed: 0 };
+export function runTotals(run: RunState): { correct: number; wrong: number; unscored: number; entries: number } {
+  const t = { correct: 0, wrong: 0, unscored: 0, entries: 0 };
   for (const h of run.history) {
     t.correct += h.correct;
     t.wrong += h.wrong;
     t.unscored += h.unscored;
     t.entries += h.entries;
-    t.bribed += h.bribed;
   }
   return t;
 }
