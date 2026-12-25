@@ -37,7 +37,7 @@ app.innerHTML = `
     <button id="approve" type="button">APPROVE<span class="key">A</span></button>
     <button id="reject" type="button">REJECT<span class="key">R</span></button>
     <button id="envelope" type="button" aria-label="Take envelope">ENVELOPE<span class="key">B</span><span class="pay" id="envPay"></span></button>
-    <div id="legend">Tools: 1-4 &middot; Approve: A &middot; Reject: R &middot; Envelope: B Envelope: B &middot; Book: H &middot; Pause: Pmiddot; Book: H Envelope: B &middot; Book: H &middot; Pause: Pmiddot; Pause: P Envelope: B &middot; Book: H &middot; Pause: Pmiddot; Mute: M</div>
+    <div id="legend">1-4 tools &middot; A approve &middot; R reject &middot; B envelope &middot; H book &middot; P pause</div>
     <div id="guide" role="status" aria-live="polite"></div>
     <div id="rulebook" class="overlay sheet" role="dialog" aria-label="Rulebook"><div class="panel book">
       <h2>Rulebook <span id="bookDay"></span></h2>

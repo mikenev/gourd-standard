@@ -107,7 +107,8 @@ function hud(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
   ctx.textAlign = 'right';
   // Coins sit left of the clock, clear of the BOOK and pause buttons on short screens.
   ctx.textAlign = 'left';
-  ctx.fillText(s.coins + 'c', 128, 32, 44);
+  ctx.textAlign = 'right';
+  ctx.fillText(s.coins + 'c', 150, 32, 30);
   // Trust and Heat meters, left side under the top row.
   if (view.trust !== undefined && view.heat !== undefined) {
     meter(ctx, 12, 45, 'TRUST', view.trust, PALETTE.blue, view.trust <= 20);

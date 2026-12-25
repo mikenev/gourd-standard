@@ -129,3 +129,14 @@ TypeScript, Vite and plain Canvas 2D (with DOM buttons). Static build with a rel
 - Between days, the day results screen offers "Next day" (Enter). After day 5 it shows the run totals and "Inspect again" (Enter). No rent or shop.
 - The read-only `window.__gourd.snapshot()` now shows only what is on screen: no upcoming entries and no hidden cheat status. Browser checks compute expected queues from the generator source instead.
 - Layout: button rows are stacked from the bottom so the 48 px minimum does not cause overlaps on short landscape screens. The canvas backing store is refreshed when the display pixel ratio changes without a resize.
+
+## 15. M3 implementation notes
+- Envelopes are assigned from a separate seeded stream, so the M1/M2 queues are unchanged. Days 2-5 only.
+- Taking an envelope stamps APPROVE. The payout replaces the stamp fee whether or not APPROVE was the right stamp. A bribed approval of a legal entry (honest, or the day 5 amended cheat) counts as correct; a bribed approval of a banned cheat does not. Trust never changes when an envelope is taken.
+- Trust and Heat are checked right after each stamp. Trust 0 or less, or Heat 100 or more, ends the day and the run immediately; no rent is charged.
+- Otherwise, at day end Heat falls by 10 (25 with Poker Face), minimum 0, then rent is due. Coins equal to rent pays and survives. After days 1-4 the shop opens; after day 5 the run is won and the ending is chosen.
+- The shop allows one purchase per evening. Bought upgrades stay for the rest of the run. Twin Lens shows both sides after the 1.0 s magnify and hides Flip.
+- The evening screen settles rent as soon as the day ends, so it shows the rent already paid.
+- Mute is a button in the pause menu and the M key. There is no audio yet, so it only stores the preference.
+- Day 5's 9th entry is a returning grower, never the same grower as the 8th entry.
+- On short landscape screens the card moves down below the enlarged BOOK and pause buttons, and the coins readout sits left of BOOK.
