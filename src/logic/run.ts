@@ -168,6 +168,7 @@ export function buyUpgrade(run: RunState, id: UpgradeId): BuyResult {
   const info = UPGRADES.find((u) => u.id === id)!;
   if (run.coins < info.cost) return 'poor';
   run.coins -= info.cost;
+  run.current.coins = run.coins;
   run.eco.upgrades = [...run.eco.upgrades, id];
   run.boughtTonight = true;
   return 'bought';

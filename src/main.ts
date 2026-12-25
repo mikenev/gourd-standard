@@ -561,7 +561,7 @@ function renderEvening() {
     setText('resTotal', '');
     setText('resCoins', 'Earned ' + sum.earned + ' coins · Had ' + (ev ? ev.coinsBefore : sum.coins) + ' coins');
     setText('resEcon', ev ? 'Heat ' + ev.heatBefore + ' → ' + ev.heatAfter + ' · Trust ' + run.eco.trust : '');
-    setText('resRent', ev ? 'Rent ' + ev.rent + ' paid · Coins left ' + ev.coinsAfter : '');
+    setText('resRent', ev ? 'Rent ' + ev.rent + ' paid · Coins left ' + run.coins : '');
     label = 'Continue (Enter)';
   }
   setText('resSeed', 'Seed ' + state.seed);

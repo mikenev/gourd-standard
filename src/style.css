@@ -152,7 +152,6 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 /* M3: envelope, mute, shop. */
 #envelope { right: 8px; width: 124px; height: 50px; font-size: 15px; background: #fff8e8; border-style: dashed; visibility: hidden; }
 #envelope .pay { font-size: 12px; font-weight: normal; }
-#mute { right: 6px; top: 58px; width: 52px; height: 40px; font-size: 11px; }
 #results .panel { width: 330px; padding: 12px 14px; max-height: 628px; overflow: hidden; }
 #results .panel p { margin: 4px 0; font-size: 15px; }
 #shop { display: none; margin-top: 6px; }
