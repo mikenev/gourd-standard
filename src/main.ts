@@ -28,7 +28,7 @@ app.innerHTML = `
     <button id="magnify" type="button" data-tool="magnify">LENS<span class="key">3</span></button>
     <button id="swab" type="button" data-tool="swab">SWAB<span class="key">4</span></button>
     <button id="flip" type="button">FLIP<span class="key">F</span></button>
-    <button id="closeLens" type="button" aria-label="Close lens">CLOSE</button>
+    <button id="closeLens" type="button" aria-label="Close lens">CLOSE<span class="key">3</span></button>
     <button id="approve" type="button">APPROVE<span class="key">A</span></button>
     <button id="reject" type="button">REJECT<span class="key">R</span></button>
     <div id="legend">Tools: 1-4 &middot; Approve: A &middot; Reject: R &middot; Book: H &middot; Pause: P</div>
