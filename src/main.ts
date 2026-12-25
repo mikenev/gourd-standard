@@ -112,6 +112,7 @@ const save = loadSave();
 let muted = save.muted;
 /** Shop selection index: 0-3 upgrades, 4 = continue. */
 let shopSel = 4;
+let shopHtml = '';
 let savedThisRun = false;
 /** Downward shift for the card when the top buttons grow tall (set by layout). */
 let topShift = 0;
@@ -586,6 +587,11 @@ function renderShop() {
   });
   parts.push('<button type="button" class="shopItem cont' + (shopSel === UPGRADES.length ? ' sel' : '') + '" data-continue="1">Continue to Day ' + (state.day + 1) + '</button>');
   const html = parts.join('');
-  if (shopList.innerHTML !== html) shopList.innerHTML = html;
+  // Compare against our own last string: the browser normalizes innerHTML, so comparing
+  // with it could rebuild the buttons every frame and swallow clicks.
+  if (shopHtml !== html) {
+    shopHtml = html;
+    shopList.innerHTML = html;
+  }
   setText('shopNote', run.boughtTonight ? 'Upgrade bought. Continue to the next day.' : 'Shop: one upgrade per evening. Arrows and Enter, or tap.');
 }
