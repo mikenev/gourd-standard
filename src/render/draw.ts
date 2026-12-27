@@ -352,7 +352,8 @@ function swabView(ctx: CanvasRenderingContext2D, e: Entry, cy: number) {
   }
   // The blue splat labelled PAINT, so the painted clue is not colour-only.
   if (c.paint) drawSprite(ctx, 'clue.paintSplat', 292, cy - 62);
-  labelBox(ctx, 180, cy - 8, c.paint ? 'PAINT' : 'CLEAN SWAB', (ix, iy) => {
+  // High on the vegetable so the day 1 guide cannot cover it on short landscape screens.
+  labelBox(ctx, 180, cy - 70, c.paint ? 'PAINT' : 'CLEAN SWAB', (ix, iy) => {
     if (c.paint) {
       splat(ctx, ix, iy, 10, PALETTE.blue);
     } else {
@@ -497,18 +498,25 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     ctx.save();
     ctx.translate(dx, 0);
     card(ctx, s, e, shift);
-    ctx.save();
-    ctx.translate(0, shift);
-    banner(ctx, s);
-    ctx.restore();
     const knocking = s.phase === 'knock';
     const bob = knocking ? Math.sin(s.phaseTime * 30) * 2 : 0;
     const [, cy] = VEG_POS[e.vegetable];
     vegetable(ctx, e.vegetable, 180, cy + bob, s.knocked && e.cheat === 'pumped', view.clueTime);
+    if (s.phase === 'slide') {
+      ctx.save();
+      ctx.translate(0, shift);
+      banner(ctx, s);
+      ctx.restore();
+    }
     if (s.phase !== 'slide') {
       if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e, cy, s.day === 5 && !!s.amendment);
       else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, cy);
       else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime);
+      // Banner after the tool clues so the day 5 scale dial cannot hide its text; the lens still covers it.
+      ctx.save();
+      ctx.translate(0, shift);
+      banner(ctx, s);
+      ctx.restore();
       if (s.lensOpen && s.phase !== 'stamp') lens(ctx, s, e, view);
     }
     const busy = TOOL_TEXT[s.phase];

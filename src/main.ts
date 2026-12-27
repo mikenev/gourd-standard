@@ -480,7 +480,8 @@ function syncDom() {
   const guided = !!currentEntry(state)?.guided && state.day === 1;
   legend.style.visibility = done || guided ? 'hidden' : 'visible';
 
-  const g = state.paused || bookOpen ? '' : guideText();
+  // Hide the day 1 guide while the lens is open so it cannot cover the lens view.
+  const g = state.paused || bookOpen || state.lensOpen ? '' : guideText();
   if (guide.innerHTML !== g) guide.innerHTML = g;
   guide.classList.toggle('on', g !== '');
 
@@ -740,7 +741,8 @@ function soundCues() {
   sndLens = state.lensOpen;
   // Rustle once per entry, when the envelope is first offered; tool use and the lens hide it temporarily.
   const envKey = state.day * 100 + state.index;
-  if (state.phase === 'slide' || state.phase === 'done') sndEnvKey = -1;
+  // Reset only once the entry has left, so the slide-in does not clear the key and replay the rustle every frame.
+  if (state.phase === 'done') sndEnvKey = -1;
   const env = envelopeOffered(state) && !state.lensOpen && (state.phase === 'ready' || state.phase === 'slide');
   if (env && sndEnvKey !== envKey) {
     playSound('envelope_rustle');
