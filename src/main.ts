@@ -22,7 +22,7 @@ import { CHEATS, type Cheat } from './logic/generate';
 import type { Tool } from './logic/clues';
 import { CHEAT_NAMES, CHEAT_TOOL, draw, H, W } from './render/draw';
 import { artStatus, loadArt } from './render/assets';
-import { audioStatus, playSound, setAudioMuted, setMusic, unlockAudio } from './audio';
+import { audioAway, audioStatus, playSound, setAudioMuted, setMusic, unlockAudio } from './audio';
 import { knockClue } from './logic/clues';
 
 const app = document.getElementById('app')!;
@@ -69,6 +69,7 @@ app.innerHTML = `
       <div id="resultCard" aria-label="Result card">
         <button id="copyResult" type="button">Copy result as text</button>
         <p class="small" id="copyStatus" aria-live="polite"></p>
+        <textarea id="copyFallback" readonly rows="5" aria-label="Result text" hidden></textarea>
       </div>
       <button id="again" type="button">Next day (Enter)</button>
     </div></div>
@@ -96,6 +97,7 @@ const closeBookBtn = btn('closeBook');
 const envelopeBtn = btn('envelope');
 const muteBtn = btn('mute');
 const copyBtn = btn('copyResult');
+const copyFallback = document.getElementById('copyFallback') as HTMLTextAreaElement;
 const resultCard = document.getElementById('resultCard')!;
 
 // Button art URLs resolved against the page, so they load under /gourd-standard/ too.
@@ -158,6 +160,9 @@ function restart() {
   bookOpen = false;
   shopSel = 4;
   savedThisRun = false;
+  copyFallback.hidden = true;
+  copyFallback.value = '';
+  setText('copyStatus', '');
 }
 
 /** Continue from the evening shop to the next day. */
@@ -170,9 +175,9 @@ function advance() {
   shopSel = 4;
 }
 
-function buy(id: UpgradeId) {
-  if (run.phase !== 'shop') return;
-  buyUpgrade(run, id);
+function buy(id: UpgradeId): boolean {
+  if (run.phase !== 'shop') return false;
+  return buyUpgrade(run, id) === 'bought';
 }
 
 /** Called when a day has ended: settle rent once, and save records once the run is over. */
@@ -319,14 +324,33 @@ bindButton(againBtn, () => {
 bindButton(envelopeBtn, doEnvelope);
 bindButton(muteBtn, () => setMuted(!muted));
 
+function syncShopSelection(moveFocus = false) {
+  const btns = shopList.querySelectorAll<HTMLButtonElement>('button.shopItem');
+  btns.forEach((b, i) => b.classList.toggle('sel', i === shopSel));
+  if (moveFocus) {
+    const target = btns[shopSel];
+    if (target && !target.disabled) target.focus();
+  }
+}
+
+shopList.addEventListener('focusin', (ev) => {
+  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button.shopItem');
+  if (!b) return;
+  const id = b.dataset.upgrade as UpgradeId | undefined;
+  if (id) shopSel = UPGRADES.findIndex((u) => u.id === id);
+  else if (b.dataset.continue) shopSel = UPGRADES.length;
+  syncShopSelection(false);
+});
+
 shopList.addEventListener('click', (ev) => {
   const b = (ev.target as HTMLElement).closest('button');
   if (!b) return;
   const id = b.dataset.upgrade as UpgradeId | undefined;
   if (id) {
     shopSel = UPGRADES.findIndex((u) => u.id === id);
-    buy(id);
+    if (buy(id)) playSound('menu_select');
   } else if (b.dataset.continue) {
+    playSound('menu_select');
     advance();
   }
 });
@@ -341,7 +365,8 @@ window.addEventListener('keydown', (ev) => {
   }
   if (!playing()) {
     // A focused button (for example Copy result as text) activates itself on Enter or Space.
-    if ((k === 'Enter' || k === ' ') && document.activeElement instanceof HTMLButtonElement && document.activeElement !== againBtn) return;
+    const focusedShop = run.phase === 'shop' && document.activeElement instanceof HTMLButtonElement && shopList.contains(document.activeElement);
+    if ((k === 'Enter' || k === ' ') && document.activeElement instanceof HTMLButtonElement && document.activeElement !== againBtn && !focusedShop) return;
     if (run.phase === 'over') {
       if (k === 'Enter') {
         ev.preventDefault();
@@ -354,13 +379,21 @@ window.addEventListener('keydown', (ev) => {
       if (k === 'ArrowDown' || k === 'ArrowRight') {
         ev.preventDefault();
         shopSel = (shopSel + 1) % n;
+        syncShopSelection(focusedShop);
+        playSound('menu_move');
       } else if (k === 'ArrowUp' || k === 'ArrowLeft') {
         ev.preventDefault();
         shopSel = (shopSel + n - 1) % n;
-      } else if (k === 'Enter') {
+        syncShopSelection(focusedShop);
+        playSound('menu_move');
+      } else if (k === 'Enter' || k === ' ') {
         ev.preventDefault();
-        if (shopSel < UPGRADES.length) buy(UPGRADES[shopSel].id);
-        else advance();
+        if (shopSel < UPGRADES.length) {
+          if (buy(UPGRADES[shopSel].id)) playSound('menu_select');
+        } else {
+          playSound('menu_select');
+          advance();
+        }
       }
     }
     return;
@@ -397,15 +430,40 @@ window.addEventListener('keydown', (ev) => {
   else if (k === 'r') doStamp('reject');
 });
 
-// Block page scroll, pinch/double-tap zoom and the long-press menu.
-document.addEventListener('contextmenu', (ev) => ev.preventDefault());
-document.addEventListener('touchmove', (ev) => ev.preventDefault(), { passive: false });
+// Block page scroll, pinch/double-tap zoom and the long-press menu,
+// except on the copy-fallback text box (and scrolling an overflowing results panel).
+function allowSelectTarget(t: EventTarget | null): boolean {
+  return t instanceof Node && copyFallback.contains(t);
+}
+document.addEventListener('contextmenu', (ev) => {
+  if (!allowSelectTarget(ev.target)) ev.preventDefault();
+});
+document.addEventListener('touchmove', (ev) => {
+  if (allowSelectTarget(ev.target)) return;
+  if (ev.target instanceof HTMLElement && ev.target.closest('#results .panel')) return;
+  ev.preventDefault();
+}, { passive: false });
 document.addEventListener('gesturestart', (ev) => ev.preventDefault());
 
-// Tab blur pauses.
-window.addEventListener('blur', () => setPaused(state, true));
+// Tab blur or hidden tab pauses the clock and silences audio until both focused and visible.
+let winBlurred = false;
+let docHidden = document.hidden;
+function syncAway() {
+  audioAway(winBlurred || docHidden);
+}
+window.addEventListener('blur', () => {
+  winBlurred = true;
+  setPaused(state, true);
+  syncAway();
+});
+window.addEventListener('focus', () => {
+  winBlurred = false;
+  syncAway();
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) setPaused(state, true);
+  docHidden = document.hidden;
+  if (docHidden) setPaused(state, true);
+  syncAway();
 });
 
 // ---- Guided prompts for the first two day-1 entries. ----
@@ -617,9 +675,19 @@ async function copyResult() {
     }
     ta.remove();
   }
-  setText('copyStatus', ok ? 'Copied!' : 'Copy failed. Select the text above.');
+  if (ok) {
+    copyFallback.hidden = true;
+    copyFallback.value = '';
+  } else {
+    copyFallback.value = text;
+    copyFallback.hidden = false;
+    copyFallback.focus();
+    copyFallback.select();
+    copyFallback.setSelectionRange(0, text.length);
+  }
+  setText('copyStatus', ok ? 'Copied!' : 'Copy failed. Select the text below and copy it.');
   window.clearTimeout(copyTimer);
-  copyTimer = window.setTimeout(() => setText('copyStatus', ''), 2500);
+  if (ok) copyTimer = window.setTimeout(() => setText('copyStatus', ''), 2500);
 }
 bindButton(copyBtn, () => void copyResult());
 
@@ -676,6 +744,9 @@ function renderEvening() {
   if (cardOn) {
     resultText = resultCardText();
     copyBtn.style.minHeight = 'var(--min-target, 48px)';
+  } else {
+    copyFallback.hidden = true;
+    copyFallback.value = '';
   }
   results.classList.toggle('shopPhase', run.phase === 'shop');
   results.dataset.phase = run.phase;
@@ -685,14 +756,14 @@ function renderEvening() {
 }
 
 function renderShop() {
-  const parts = UPGRADES.map((u, i) => {
+  const parts = UPGRADES.map((u) => {
     const owned = run.eco.upgrades.includes(u.id);
     const dis = owned || run.boughtTonight || run.coins < u.cost;
     const tag = owned ? 'owned' : run.coins < u.cost && !run.boughtTonight ? 'need coins' : '';
-    return '<button type="button" class="shopItem' + (i === shopSel ? ' sel' : '') + '" data-upgrade="' + u.id + '"' + (dis ? ' disabled' : '') + '>' +
+    return '<button type="button" class="shopItem" data-upgrade="' + u.id + '"' + (dis ? ' disabled' : '') + '>' +
       '<span>' + u.name + ' · ' + u.cost + '</span><small>' + u.text + (tag ? ' · ' + tag : '') + '</small></button>';
   });
-  parts.push('<button type="button" class="shopItem cont' + (shopSel === UPGRADES.length ? ' sel' : '') + '" data-continue="1">Continue to Day ' + (state.day + 1) + '</button>');
+  parts.push('<button type="button" class="shopItem cont" data-continue="1">Continue to Day ' + (state.day + 1) + '</button>');
   const html = parts.join('');
   // Compare against our own last string: the browser normalizes innerHTML, so comparing
   // with it could rebuild the buttons every frame and swallow clicks.
@@ -700,6 +771,7 @@ function renderShop() {
     shopHtml = html;
     shopList.innerHTML = html;
   }
+  syncShopSelection(false);
   const note = run.boughtTonight ? 'Upgrade bought. Continue to the next day.' : 'Shop: one upgrade per evening. Arrows and Enter, or tap.';
   setText('shopNote', state.day === 1 && !run.boughtTonight ? 'Evening: rent is paid. Buy one upgrade if you like, then Continue to day 2.' : note);
 }
@@ -707,7 +779,6 @@ function renderShop() {
 // ---- Sound cues (M4). Each frame is compared with the previous one. ----
 let sndPhase = state.phase;
 let sndLens = false;
-let sndEnv = false;
 let sndEnvKey = -1;
 let sndRunPhase = run.phase;
 let sndMusic = '';
@@ -748,7 +819,6 @@ function soundCues() {
     playSound('envelope_rustle');
     sndEnvKey = envKey;
   }
-  void sndEnv;
   if (run.phase !== sndRunPhase) {
     if (run.phase === 'over') playSound(run.outcome === 'win' ? 'win_sting' : 'lose_sting');
     sndRunPhase = run.phase;

@@ -57,7 +57,7 @@ async function loadAll() {
 /** Call from the first pointer or key input. Safe to call repeatedly. */
 export function unlockAudio(): void {
   if (unlocked) {
-    if (ctx && ctx.state === 'suspended') void ctx.resume();
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed' && !away) resumeIfActive();
     return;
   }
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -67,7 +67,7 @@ export function unlockAudio(): void {
   master = ctx.createGain();
   master.gain.value = muted ? 0 : 1;
   master.connect(ctx.destination);
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state !== 'running' && ctx.state !== 'closed' && !away) resumeIfActive();
   const probe = document.createElement('audio');
   format = probe.canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
   loading = loadAll();
@@ -119,6 +119,35 @@ function startMusicIfReady() {
   musicSource = src;
   musicPlaying = musicWanted;
   played.push(musicWanted);
+}
+
+let away = false;
+
+function suspendIfAway(): void {
+  if (!ctx || !away || ctx.state === 'closed') return;
+  const c = ctx;
+  void c.suspend().then(() => {
+    if (!away && c.state !== 'running' && c.state !== 'closed') resumeIfActive();
+  }).catch(() => {});
+}
+
+function resumeIfActive(): void {
+  if (!ctx || away || ctx.state === 'closed') return;
+  const c = ctx;
+  void c.resume().then(() => {
+    if (away && c.state === 'running') suspendIfAway();
+  }).catch(() => {});
+}
+
+/**
+ * Tab hidden or window blurred: silence everything, music included, by suspending the
+ * audio context. Coming back to the tab resumes it. The game itself pauses on blur too.
+ */
+export function audioAway(isAway: boolean): void {
+  away = isAway;
+  if (!ctx || ctx.state === 'closed') return;
+  if (isAway) suspendIfAway();
+  else resumeIfActive();
 }
 
 /** Choose the looping music; it starts once audio is unlocked and the file is decoded. */
