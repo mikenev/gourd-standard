@@ -207,18 +207,6 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 #resultCard.on { display: block; }
 #copyResult { background: #cfe0f5; }
 #copyStatus { min-height: 16px; font-size: 12px; }
-#eveningGuide {
-  display: none;
-  margin: 6px 0 0;
-  padding: 6px 8px;
-  border: 3px solid var(--blue);
-  border-radius: 10px;
-  background: #fff8e8;
-  font-size: 13px;
-  line-height: 1.25;
-  text-align: left;
-}
-#eveningGuide.on { display: block; }
 
 /* M4: shop buttons stay at least 48 CSS px tall on short screens (layout sets --min-target). */
 .panel button.shopItem { min-height: var(--min-target, 48px); height: auto; }
@@ -232,7 +220,52 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 #stage.short #results .panel h1 { font-size: 22px; margin-bottom: 2px; }
 #stage.short #results .panel h2 { font-size: 20px; margin-bottom: 4px; }
 #stage.short #results .panel p { margin: 2px 0; font-size: 14px; }
-#stage.short #eveningGuide { font-size: 12px; padding: 4px 6px; }
 #stage.short #results .panel h1 { display: none; }
 #results.shopPhase .panel h1 { display: none; }
 #results.shopPhase .panel { padding-top: 8px; }
+
+/* M5: copy fallback, shown only when copying fails. The text can be selected and copied by hand. */
+#copyFallback {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: #fff8e8;
+  color: var(--ink);
+  font: 13px "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  resize: none;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: auto;
+}
+#copyFallback[hidden] { display: none; }
+
+/* M5: forced-colors (high contrast) mode drops background images, and the art buttons hide their
+   text, so give them a visible border and label again. */
+@media (forced-colors: active) {
+  #knock, #scale, #magnify, #swab, #rules, #flip, #approve, #reject, #envelope {
+    border: 3px solid ButtonText;
+    background-image: none;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+  #envelope {
+    justify-content: center;
+    padding-bottom: 0;
+  }
+  #envelope .pay {
+    background-color: Canvas;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+  #knock .key, #scale .key, #magnify .key, #swab .key, #rules .key, #flip .key, #approve .key, #reject .key { display: block; }
+  #knock[disabled], #scale[disabled], #magnify[disabled], #swab[disabled], #rules[disabled], #flip[disabled], #approve[disabled], #reject[disabled], #envelope[disabled], button[disabled] {
+    color: GrayText;
+    border-color: GrayText;
+    opacity: 1;
+  }
+  .panel button.shopItem.sel { outline-color: Highlight; }
+}

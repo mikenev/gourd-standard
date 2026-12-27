@@ -230,11 +230,16 @@ function card(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, shift = 0) {
   ctx.restore();
 }
 
+/** Day 5 amendment banner geometry (logical px, before the short-screen shift). */
+const BANNER_TOP = 192;
+const BANNER_H = 26;
+const BANNER_BOTTOM = BANNER_TOP + BANNER_H;
+
 /** Day 5 amendment banner. */
 function banner(ctx: CanvasRenderingContext2D, s: DayState) {
   if (s.day !== 5 || !s.amendment) return;
   ctx.fillStyle = '#f2c14e';
-  rr(ctx, 16, 192, 328, 26, 8);
+  rr(ctx, 16, BANNER_TOP, 328, BANNER_H, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.5;
@@ -243,7 +248,7 @@ function banner(ctx: CanvasRenderingContext2D, s: DayState) {
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('AMENDMENT: ' + CHEAT_NAMES[s.amendment].toUpperCase() + ' IS LEGAL TODAY - APPROVE IT', 180, 205, 318);
+  ctx.fillText('AMENDMENT: ' + CHEAT_NAMES[s.amendment].toUpperCase() + ' IS LEGAL TODAY - APPROVE IT', 180, BANNER_TOP + BANNER_H / 2, 318);
 }
 const VEG_POS: Record<Vegetable, [number, number]> = {
   pumpkin: [180, 345],
@@ -275,15 +280,23 @@ function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: nu
   const bw = tw + 44;
   ctx.fillStyle = '#fff8e8';
   // On short screens the day 5 banner is pushed down over the usual label spot, so move the label below it.
-  const labelY = Math.max(cy - 112, minLabelY);
-  rr(ctx, cx - bw / 2, labelY, bw, 30, 8);
+  let labelY = Math.max(cy - 112, minLabelY);
+  let labelX = cx;
+  // The outermost knock rings reach up to about cy - 52. If the moved label would reach them,
+  // park it at the left edge beside the rings instead (the rings start about 80 px left of centre).
+  const ringTop = cy - 52;
+  if (labelY + 30 > ringTop - 2) {
+    labelX = bw / 2 + 4;
+    labelY = minLabelY;
+  }
+  rr(ctx, labelX - bw / 2, labelY, bw, 30, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  const ix = cx - bw / 2 + 20;
+  const ix = labelX - bw / 2 + 20;
   const iy = labelY + 15;
   if (pumped) {
     for (let k = 0; k <= 16; k++) {
@@ -442,7 +455,7 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, view: View) 
   ctx.textBaseline = 'middle';
   ctx.fillText(twin ? 'BOTH SIDES' : side === 'front' ? 'FRONT' : 'BACK', 68, 173);
   const seamShown = twin ? twinSeam : c.seam;
-  labelBox(ctx, 80, 190, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
+  labelBox(ctx, 104, 190, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.5;
     if (seamShown) zigzag(ctx, ix - 9, iy, ix + 9, iy, 5, 6);
@@ -513,7 +526,7 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     if (s.phase !== 'slide') {
       if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e, cy, s.day === 5 && !!s.amendment);
       else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, cy);
-      else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime, s.day === 5 && s.amendment ? 218 + shift + 4 : 0);
+      else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime, s.day === 5 && s.amendment ? BANNER_BOTTOM + shift + 4 : 0);
       // Banner after the tool clues so the day 5 scale dial cannot hide its text; the lens still covers it.
       ctx.save();
       ctx.translate(0, shift);

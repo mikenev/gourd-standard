@@ -2,7 +2,7 @@
 
 An original county-fair produce inspector browser game. You knock, inspect and stamp suspiciously huge vegetables, and decide whether each entry is honest.
 
-M4: original art and audio, a day 1 tutorial and a result card, on top of envelopes, Heat, Trust, rent, the evening shop, the three endings, all four tools, 5 days, the rulebook and the day 5 amendment.
+M5: QA pass and Pages-ready build, on top of M4: original art and audio, a day 1 tutorial and a result card, on top of envelopes, Heat, Trust, rent, the evening shop, the three endings, all four tools, 5 days, the rulebook and the day 5 amendment.
 
 ## Run
 
@@ -21,6 +21,7 @@ npm run build
 npm run test:e2e    # browser checks in headless Chrome (puppeteer-core, /usr/bin/google-chrome)
 node tools/e2e-m3.mjs  # M3 browser checks
 node tools/e2e-m4.mjs  # M4 browser checks (art, audio, mute, tutorial, result card, QA fixes)
+node tools/e2e-m5.mjs  # M5 QA pass (controls, win/lose, endings, performance, clock end)
 ```
 
 Set `CHROME=/path/to/chrome` if Chrome is elsewhere.
@@ -72,6 +73,6 @@ When a run ends, a result card shows the ending (wins only), the correct count, 
 - `src/logic/`: pure game logic (seeded RNG, day generator, day state, scoring), no DOM.
 - `src/render/`: Canvas 2D drawing and art loading. `src/audio.ts`: audio loading, playback and mute.
 - `src/main.ts`: input, layout and screens.
-- `tests/`: unit tests. `tools/e2e.mjs`, `tools/e2e-m3.mjs` and `tools/e2e-m4.mjs`: browser checks. `tools/screenshots.mjs` and `tools/screenshots-m2.mjs`: screenshots.
+- `tests/`: unit tests. `tools/e2e.mjs`, `tools/e2e-m3.mjs`, `tools/e2e-m4.mjs` and `tools/e2e-m5.mjs`: browser checks. `tools/screenshots.mjs` and `tools/screenshots-m2.mjs`: screenshots.
 
 See [DESIGN.md](DESIGN.md) for the design.
