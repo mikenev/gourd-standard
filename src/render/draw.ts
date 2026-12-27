@@ -264,7 +264,7 @@ function vegetable(ctx: CanvasRenderingContext2D, v: Vegetable, cx: number, cy: 
 }
 
 /** Knock rings: straight rings and THUNK for honest; wavy rings and SLOSH for pumped. */
-function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: number, t: number) {
+function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: number, t: number, minLabelY = 0) {
   const frame = Math.floor(t * 8) % 6;
   drawSprite(ctx, pumped ? 'clue.knockWavy' : 'clue.knockStraight', cx, cy, { frame });
   // Label with a shape icon so the clue never relies on colour or sound.
@@ -274,7 +274,9 @@ function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: nu
   const tw = ctx.measureText(label).width;
   const bw = tw + 44;
   ctx.fillStyle = '#fff8e8';
-  rr(ctx, cx - bw / 2, cy - 112, bw, 30, 8);
+  // On short screens the day 5 banner is pushed down over the usual label spot, so move the label below it.
+  const labelY = Math.max(cy - 112, minLabelY);
+  rr(ctx, cx - bw / 2, labelY, bw, 30, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
@@ -282,7 +284,7 @@ function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: nu
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   const ix = cx - bw / 2 + 20;
-  const iy = cy - 97;
+  const iy = labelY + 15;
   if (pumped) {
     for (let k = 0; k <= 16; k++) {
       const x = ix - 10 + (k / 16) * 20;
@@ -511,7 +513,7 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     if (s.phase !== 'slide') {
       if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e, cy, s.day === 5 && !!s.amendment);
       else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, cy);
-      else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime);
+      else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime, s.day === 5 && s.amendment ? 218 + shift + 4 : 0);
       // Banner after the tool clues so the day 5 scale dial cannot hide its text; the lens still covers it.
       ctx.save();
       ctx.translate(0, shift);
