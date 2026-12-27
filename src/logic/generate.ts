@@ -29,13 +29,13 @@ export interface Entry {
 
 export const GROWERS: readonly Grower[] = [
   { name: 'Marge Pettibone', line: 'I sang to it nightly.' },
-  { name: 'Otis Bramble', line: 'Grew it on well water and stubbornness.' },
-  { name: 'Dot Halloway', line: 'My prize, fair and square.' },
-  { name: 'Clem Rusk', line: 'Biggest one on the ridge, honest.' },
-  { name: 'Pearl Wicket', line: 'The hens kept it company.' },
-  { name: 'Amos Tully', line: 'Compost, moonlight, and patience.' },
-  { name: 'Ivy Sutter', line: 'Do not tell my sister how big it got.' },
-  { name: 'Ned Fairweather', line: 'Third year running, third ribbon hoped.' },
+  { name: 'Otis Bramble', line: 'Forty years of compost. Forty!' },
+  { name: 'Junie Calder', line: 'It grew while I was at school.' },
+  { name: 'Hank Sorrel', line: "Don't ask about my fertilizer." },
+  { name: 'Dotty Quill', line: 'I read it poetry on Sundays.' },
+  { name: 'Rufus Alder', line: 'Weighed it on my own scale. Honest.' },
+  { name: 'Bess Marlow', line: "My grandma's seeds, and a lot of luck." },
+  { name: 'Pip Tansy', line: 'Found it behind the barn. Honest!' },
 ];
 
 export const VEGETABLES: readonly Vegetable[] = ['pumpkin', 'marrow', 'beet', 'onion'];

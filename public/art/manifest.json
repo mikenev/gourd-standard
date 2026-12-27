@@ -1,0 +1,1234 @@
+{
+  "game": "Gourd Standard",
+  "logicalCanvas": [
+    360,
+    640
+  ],
+  "assetScale": 2,
+  "note": "All PNG sizes are in output pixels (2x). Positions and origins are in logical units on the 360x640 portrait canvas. Display scale 0.5.",
+  "palette": {
+    "cream": "#F6EBD3",
+    "pumpkin": "#E8792B",
+    "leaf": "#4F7D3A",
+    "blue": "#2F5FA8",
+    "red": "#B93A32",
+    "ink": "#3B2416"
+  },
+  "assets": {
+    "bg.booth": {
+      "file": "GS_BG_Booth.png",
+      "size": [
+        720,
+        1280
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "position": [
+        0,
+        0
+      ],
+      "desc": "Wooden inspection booth, bunting, prize rosettes, gingham tablecloth. Table top edge at logical y=252."
+    },
+    "veg.pumpkin.front": {
+      "file": "GS_Veg_Pumpkin_Front.png",
+      "size": [
+        400,
+        340
+      ],
+      "logicalSize": [
+        200,
+        170
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Oversized vegetable, front view (flip)."
+    },
+    "veg.pumpkin.back": {
+      "file": "GS_Veg_Pumpkin_Back.png",
+      "size": [
+        400,
+        340
+      ],
+      "logicalSize": [
+        200,
+        170
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Oversized vegetable, back view (flip)."
+    },
+    "veg.marrow.front": {
+      "file": "GS_Veg_Marrow_Front.png",
+      "size": [
+        440,
+        240
+      ],
+      "logicalSize": [
+        220,
+        120
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Oversized vegetable, front view (flip)."
+    },
+    "veg.marrow.back": {
+      "file": "GS_Veg_Marrow_Back.png",
+      "size": [
+        440,
+        240
+      ],
+      "logicalSize": [
+        220,
+        120
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Oversized vegetable, back view (flip)."
+    },
+    "veg.beet.front": {
+      "file": "GS_Veg_Beet_Front.png",
+      "size": [
+        320,
+        360
+      ],
+      "logicalSize": [
+        160,
+        180
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        340
+      ],
+      "desc": "Oversized vegetable, front view (flip)."
+    },
+    "veg.beet.back": {
+      "file": "GS_Veg_Beet_Back.png",
+      "size": [
+        320,
+        360
+      ],
+      "logicalSize": [
+        160,
+        180
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        340
+      ],
+      "desc": "Oversized vegetable, back view (flip)."
+    },
+    "veg.onion.front": {
+      "file": "GS_Veg_Onion_Front.png",
+      "size": [
+        320,
+        340
+      ],
+      "logicalSize": [
+        160,
+        170
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        340
+      ],
+      "desc": "Oversized vegetable, front view (flip)."
+    },
+    "veg.onion.back": {
+      "file": "GS_Veg_Onion_Back.png",
+      "size": [
+        320,
+        340
+      ],
+      "logicalSize": [
+        160,
+        170
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        340
+      ],
+      "desc": "Oversized vegetable, back view (flip)."
+    },
+    "clue.glueSeam.h": {
+      "file": "GS_Clue_GlueSeam_H.png",
+      "size": [
+        300,
+        80
+      ],
+      "logicalSize": [
+        150,
+        40
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "desc": "Zigzag glue seam overlay (horizontal). Place on front or back view, 50/50."
+    },
+    "clue.glueSeam.v": {
+      "file": "GS_Clue_GlueSeam_V.png",
+      "size": [
+        80,
+        300
+      ],
+      "logicalSize": [
+        40,
+        150
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "desc": "Zigzag glue seam overlay (vertical), e.g. across the marrow."
+    },
+    "grower.marge": {
+      "file": "GS_Grower_01_Marge.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Marge Pettibone",
+      "line": "I sang to it nightly.",
+      "mvp": true
+    },
+    "grower.otis": {
+      "file": "GS_Grower_02_Otis.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Otis Bramble",
+      "line": "Forty years of compost. Forty!",
+      "mvp": true
+    },
+    "grower.junie": {
+      "file": "GS_Grower_03_Junie.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Junie Calder",
+      "line": "It grew while I was at school.",
+      "mvp": true
+    },
+    "grower.hank": {
+      "file": "GS_Grower_04_Hank.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Hank Sorrel",
+      "line": "Don't ask about my fertilizer.",
+      "mvp": true
+    },
+    "grower.dotty": {
+      "file": "GS_Grower_05_Dotty.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Dotty Quill",
+      "line": "I read it poetry on Sundays.",
+      "mvp": false
+    },
+    "grower.rufus": {
+      "file": "GS_Grower_06_Rufus.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Rufus Alder",
+      "line": "Weighed it on my own scale. Honest.",
+      "mvp": false
+    },
+    "grower.bess": {
+      "file": "GS_Grower_07_Bess.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Bess Marlow",
+      "line": "My grandma's seeds, and a lot of luck.",
+      "mvp": false
+    },
+    "grower.pip": {
+      "file": "GS_Grower_08_Pip.png",
+      "size": [
+        240,
+        280
+      ],
+      "logicalSize": [
+        120,
+        140
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        70,
+        128
+      ],
+      "name": "Pip Tansy",
+      "line": "Found it behind the barn. Honest!",
+      "mvp": false
+    },
+    "grower.sheet": {
+      "file": "GS_Growers_Sheet.png",
+      "size": [
+        980,
+        580
+      ],
+      "frameSize": [
+        240,
+        280
+      ],
+      "frames": 8,
+      "columns": 4,
+      "frameOrder": [
+        "grower.marge",
+        "grower.otis",
+        "grower.junie",
+        "grower.hank",
+        "grower.dotty",
+        "grower.rufus",
+        "grower.bess",
+        "grower.pip"
+      ],
+      "desc": "Optional spritesheet of all 8 portraits (240x280 per frame at 2x)."
+    },
+    "btn.knock": {
+      "file": "GS_Btn_Knock.png",
+      "size": [
+        256,
+        136
+      ],
+      "frameSize": [
+        128,
+        136
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        64,
+        68
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        44,
+        556
+      ],
+      "desc": "knock tool button, keyboard 1. Pressed frame = used/animating."
+    },
+    "btn.scale": {
+      "file": "GS_Btn_Scale.png",
+      "size": [
+        256,
+        136
+      ],
+      "frameSize": [
+        128,
+        136
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        64,
+        68
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        116,
+        556
+      ],
+      "desc": "scale tool button, keyboard 2. Pressed frame = used/animating."
+    },
+    "btn.magnify": {
+      "file": "GS_Btn_Magnify.png",
+      "size": [
+        256,
+        136
+      ],
+      "frameSize": [
+        128,
+        136
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        64,
+        68
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        188,
+        556
+      ],
+      "desc": "magnify tool button, keyboard 3. Pressed frame = used/animating."
+    },
+    "btn.swab": {
+      "file": "GS_Btn_Swab.png",
+      "size": [
+        256,
+        136
+      ],
+      "frameSize": [
+        128,
+        136
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        64,
+        68
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        260,
+        556
+      ],
+      "desc": "swab tool button, keyboard 4. Pressed frame = used/animating."
+    },
+    "btn.flip": {
+      "file": "GS_Btn_Flip.png",
+      "size": [
+        256,
+        88
+      ],
+      "frameSize": [
+        128,
+        88
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        64,
+        44
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        316,
+        262
+      ],
+      "desc": "Flip button, shown while the magnifier is open."
+    },
+    "stamp.approve": {
+      "file": "GS_Stamp_Approve.png",
+      "size": [
+        352,
+        160
+      ],
+      "frameSize": [
+        176,
+        160
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        88,
+        80
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        64,
+        470
+      ]
+    },
+    "mark.approve": {
+      "file": "GS_Mark_Approved.png",
+      "size": [
+        240,
+        96
+      ],
+      "logicalSize": [
+        120,
+        48
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Ink mark stamped over the vegetable."
+    },
+    "stamp.reject": {
+      "file": "GS_Stamp_Reject.png",
+      "size": [
+        352,
+        160
+      ],
+      "frameSize": [
+        176,
+        160
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        88,
+        80
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        296,
+        470
+      ]
+    },
+    "mark.reject": {
+      "file": "GS_Mark_Rejected.png",
+      "size": [
+        240,
+        96
+      ],
+      "logicalSize": [
+        120,
+        48
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Ink mark stamped over the vegetable."
+    },
+    "envelope.closed": {
+      "file": "GS_Envelope_Closed.png",
+      "size": [
+        192,
+        128
+      ],
+      "logicalSize": [
+        96,
+        64
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        300,
+        128
+      ]
+    },
+    "envelope.open": {
+      "file": "GS_Envelope_Open.png",
+      "size": [
+        192,
+        128
+      ],
+      "logicalSize": [
+        96,
+        64
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        300,
+        128
+      ]
+    },
+    "clue.knockWavy": {
+      "file": "GS_Clue_KnockWavy.png",
+      "size": [
+        1920,
+        320
+      ],
+      "frameSize": [
+        320,
+        320
+      ],
+      "frames": 6,
+      "fps": 8,
+      "logicalSize": [
+        160,
+        160
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Water-pumped: wavy ripple rings + slosh drops."
+    },
+    "clue.knockStraight": {
+      "file": "GS_Clue_KnockStraight.png",
+      "size": [
+        1920,
+        320
+      ],
+      "frameSize": [
+        320,
+        320
+      ],
+      "frames": 6,
+      "fps": 8,
+      "logicalSize": [
+        160,
+        160
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        345
+      ],
+      "desc": "Honest knock: straight rings + thunk ticks."
+    },
+    "clue.swabClean": {
+      "file": "GS_Clue_Swab_Clean.png",
+      "size": [
+        192,
+        80
+      ],
+      "logicalSize": [
+        96,
+        40
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "clue.swabPaint": {
+      "file": "GS_Clue_Swab_Paint.png",
+      "size": [
+        192,
+        80
+      ],
+      "logicalSize": [
+        96,
+        40
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "clue.paintSplat": {
+      "file": "GS_Clue_PaintSplat.png",
+      "size": [
+        144,
+        128
+      ],
+      "logicalSize": [
+        72,
+        64
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        262,
+        300
+      ],
+      "desc": "Blue splat labelled PAINT; shown with the blue swab so the clue is not colour-only."
+    },
+    "clue.scaleOk": {
+      "file": "GS_Clue_Scale_OK.png",
+      "size": [
+        224,
+        192
+      ],
+      "logicalSize": [
+        112,
+        96
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        262
+      ]
+    },
+    "clue.scaleOver": {
+      "file": "GS_Clue_Scale_Over.png",
+      "size": [
+        224,
+        192
+      ],
+      "logicalSize": [
+        112,
+        96
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        180,
+        262
+      ]
+    },
+    "card.resultIcons": {
+      "file": "GS_ResultIcons.png",
+      "size": [
+        512,
+        64
+      ],
+      "frameSize": [
+        64,
+        64
+      ],
+      "frames": 8,
+      "frameOrder": [
+        "knock_ok",
+        "knock_wavy",
+        "scale_ok",
+        "scale_over",
+        "magnify_ok",
+        "magnify_seam",
+        "swab_ok",
+        "swab_paint"
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "desc": "Used-tool result icons for the entry card. Frame index = position in frameOrder."
+    },
+    "card.result.knock_ok": {
+      "file": "GS_Result_knock_ok.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 0
+    },
+    "card.result.knock_wavy": {
+      "file": "GS_Result_knock_wavy.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 1
+    },
+    "card.result.scale_ok": {
+      "file": "GS_Result_scale_ok.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 2
+    },
+    "card.result.scale_over": {
+      "file": "GS_Result_scale_over.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 3
+    },
+    "card.result.magnify_ok": {
+      "file": "GS_Result_magnify_ok.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 4
+    },
+    "card.result.magnify_seam": {
+      "file": "GS_Result_magnify_seam.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 5
+    },
+    "card.result.swab_ok": {
+      "file": "GS_Result_swab_ok.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 6
+    },
+    "card.result.swab_paint": {
+      "file": "GS_Result_swab_paint.png",
+      "size": [
+        64,
+        64
+      ],
+      "logicalSize": [
+        32,
+        32
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "stripFrame": 7
+    },
+    "hud.coin": {
+      "file": "GS_HUD_Coin.png",
+      "size": [
+        48,
+        48
+      ],
+      "logicalSize": [
+        24,
+        24
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        22,
+        24
+      ]
+    },
+    "hud.trust": {
+      "file": "GS_HUD_Trust.png",
+      "size": [
+        48,
+        48
+      ],
+      "logicalSize": [
+        24,
+        24
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        92,
+        24
+      ]
+    },
+    "hud.heat": {
+      "file": "GS_HUD_Heat.png",
+      "size": [
+        96,
+        48
+      ],
+      "frameSize": [
+        48,
+        48
+      ],
+      "frames": 2,
+      "frameNames": [
+        "normal",
+        "hot"
+      ],
+      "logicalSize": [
+        24,
+        24
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        160,
+        24
+      ]
+    },
+    "hud.clockFrame": {
+      "file": "GS_HUD_ClockFrame.png",
+      "size": [
+        192,
+        56
+      ],
+      "logicalSize": [
+        96,
+        28
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "position": [
+        222,
+        10
+      ],
+      "fillArea": [
+        28,
+        9,
+        61,
+        10
+      ],
+      "desc": "Day clock frame; fill area [x,y,w,h] relative to the frame, logical units."
+    },
+    "hud.clockFill": {
+      "file": "GS_HUD_ClockFill.png",
+      "size": [
+        120,
+        16
+      ],
+      "logicalSize": [
+        60,
+        8
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "position": [
+        250,
+        19
+      ],
+      "desc": "Crop horizontally to show remaining time."
+    },
+    "btn.rulebook": {
+      "file": "GS_Btn_Rulebook.png",
+      "size": [
+        224,
+        120
+      ],
+      "frameSize": [
+        112,
+        120
+      ],
+      "frames": 2,
+      "frameNames": [
+        "idle",
+        "pressed"
+      ],
+      "logicalSize": [
+        56,
+        60
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "position": [
+        326,
+        556
+      ]
+    },
+    "hud.panel": {
+      "file": "GS_HUD_Panel.png",
+      "size": [
+        704,
+        80
+      ],
+      "logicalSize": [
+        352,
+        40
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "position": [
+        4,
+        4
+      ]
+    },
+    "card.entry": {
+      "file": "GS_Card_Entry.png",
+      "size": [
+        400,
+        144
+      ],
+      "logicalSize": [
+        200,
+        72
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "position": [
+        140,
+        62
+      ],
+      "desc": "Entry card panel (name, vegetable, declared weight drawn by the game). Result icons sit along its bottom."
+    }
+  },
+  "growers": [
+    {
+      "key": "grower.marge",
+      "name": "Marge Pettibone",
+      "line": "I sang to it nightly.",
+      "mvp": true
+    },
+    {
+      "key": "grower.otis",
+      "name": "Otis Bramble",
+      "line": "Forty years of compost. Forty!",
+      "mvp": true
+    },
+    {
+      "key": "grower.junie",
+      "name": "Junie Calder",
+      "line": "It grew while I was at school.",
+      "mvp": true
+    },
+    {
+      "key": "grower.hank",
+      "name": "Hank Sorrel",
+      "line": "Don't ask about my fertilizer.",
+      "mvp": true
+    },
+    {
+      "key": "grower.dotty",
+      "name": "Dotty Quill",
+      "line": "I read it poetry on Sundays.",
+      "mvp": false
+    },
+    {
+      "key": "grower.rufus",
+      "name": "Rufus Alder",
+      "line": "Weighed it on my own scale. Honest.",
+      "mvp": false
+    },
+    {
+      "key": "grower.bess",
+      "name": "Bess Marlow",
+      "line": "My grandma's seeds, and a lot of luck.",
+      "mvp": false
+    },
+    {
+      "key": "grower.pip",
+      "name": "Pip Tansy",
+      "line": "Found it behind the barn. Honest!",
+      "mvp": false
+    }
+  ]
+}

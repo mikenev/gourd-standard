@@ -99,7 +99,7 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 #guide {
   position: absolute;
   left: 12px;
-  top: 330px;
+  bottom: 210px;
   width: 336px;
   min-height: 72px;
   padding: 6px 10px;
@@ -161,3 +161,78 @@ button .key { font-size: 11px; font-weight: normal; opacity: 0.8; }
 .panel button.shopItem.sel { outline: 3px solid var(--blue); outline-offset: 1px; background: #f2c14e; }
 .panel button.shopItem.cont { background: var(--leaf); color: #fff; }
 #results .panel button { margin-top: 8px; }
+
+/* M4: art buttons. Each sheet has idle and pressed frames side by side. */
+#knock, #scale, #magnify, #swab, #rules, #flip, #approve, #reject {
+  border: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  background-position: left center;
+  color: transparent;
+}
+#knock .key, #scale .key, #magnify .key, #swab .key, #rules .key, #flip .key, #approve .key, #reject .key { display: none; }
+#knock { background-image: var(--art-knock); }
+#scale { background-image: var(--art-scale); }
+#magnify { background-image: var(--art-magnify); }
+#swab { background-image: var(--art-swab); }
+#rules { background-image: var(--art-rules); }
+#flip { background-image: var(--art-flip); }
+#approve { background-image: var(--art-approve); }
+#reject { background-image: var(--art-reject); }
+#knock:active, #scale:active, #magnify:active, #swab:active, #rules:active, #flip:active, #approve:active, #reject:active {
+  background-position: right center;
+  transform: none;
+}
+#knock[disabled], #scale[disabled], #magnify[disabled], #swab[disabled] { opacity: 0.55; }
+
+#envelope {
+  border: none;
+  background: var(--art-envelope) center / contain no-repeat;
+  color: var(--ink);
+  justify-content: flex-end;
+  padding-bottom: 2px;
+  font-size: 12px;
+}
+#envelope .pay {
+  background: #fff8e8;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 0 4px;
+}
+#envelope.taken { background-image: var(--art-envelope-open); }
+
+/* M4: result card */
+#resultCard { display: none; margin-top: 4px; }
+#resultCard.on { display: block; }
+#copyResult { background: #cfe0f5; }
+#copyStatus { min-height: 16px; font-size: 12px; }
+#eveningGuide {
+  display: none;
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border: 3px solid var(--blue);
+  border-radius: 10px;
+  background: #fff8e8;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: left;
+}
+#eveningGuide.on { display: block; }
+
+/* M4: shop buttons stay at least 48 CSS px tall on short screens (layout sets --min-target). */
+.panel button.shopItem { min-height: var(--min-target, 48px); height: auto; }
+#results .panel { overflow-y: auto; }
+#results { overflow: hidden; }
+
+/* Short screens: shop in two columns so 48 CSS px buttons fit without scrolling. */
+#stage.short #shopList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#stage.short #shopList .cont { grid-column: 1 / -1; }
+#stage.short #results .panel { width: 352px; padding: 8px 10px; }
+#stage.short #results .panel h1 { font-size: 22px; margin-bottom: 2px; }
+#stage.short #results .panel h2 { font-size: 20px; margin-bottom: 4px; }
+#stage.short #results .panel p { margin: 2px 0; font-size: 14px; }
+#stage.short #eveningGuide { font-size: 12px; padding: 4px 6px; }
+#stage.short #results .panel h1 { display: none; }
+#results.shopPhase .panel h1 { display: none; }
+#results.shopPhase .panel { padding-top: 8px; }

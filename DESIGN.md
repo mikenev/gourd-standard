@@ -140,3 +140,12 @@ TypeScript, Vite and plain Canvas 2D (with DOM buttons). Static build with a rel
 - Mute is a button in the pause menu and the M key. There is no audio yet, so it only stores the preference.
 - Day 5's 9th entry is a returning grower, never the same grower as the 8th entry.
 - On short landscape screens the card moves down below the enlarged BOOK and pause buttons, and the coins readout sits left of BOOK.
+
+## 16. M4 implementation notes
+- Art: all 55 manifest PNGs are copied into `public/art/` with the manifest. Images are drawn at half size. The booth background, vegetables (front and back), grower portraits, entry card, clue art, stamp marks, HUD icons and panel, tool buttons, stamps, flip and envelope use the art. The growers sheet and the single result icon files are shipped but the game draws the individual portraits and the result icon sheet.
+- Growers: the eight growers from the art set are used, one portrait each.
+- Audio: `public/audio/` holds the 17 sounds as OGG and MP3. The browser loads OGG when it can play Vorbis, otherwise MP3. Nothing loads or plays before the first pointer or key input. Title music plays on the title, game music during play, both looping. Stamp approve and stamp reject already include the thud, so stamp thud is never played (its files are shipped but unused).
+- Mute sets the master gain to 0, so it silences music and effects. The setting is saved.
+- Tutorial: day 1 entries 1-2 are the existing guided training. Entries 3-6 show a reminder of the day 1 rule, how to knock, and which rings go with which stamp, without revealing the entry. The day 1 evening shop note explains that rent is paid, that one upgrade can be bought, and that Continue starts day 2. All clues have a visible shape and text, so muted play does not depend on sound.
+- Result card: when the run ends, the card shows the ending on a win (or the day the run ended), correct count, envelopes taken and the seed, plus a Copy as text button. Endings stay win-only.
+- M3 QA fixes: shop buttons are at least 48 CSS px on short screens (the shop uses two columns and hides the heading there); an envelope cannot be taken while the lens is open; the displayed Trust is clamped at 0; the clock bar stops before BOOK on short landscape screens; `tools/e2e-m3.mjs` creates its screenshot folder if it is missing.

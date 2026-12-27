@@ -2,6 +2,7 @@ import type { DayState } from '../logic/day';
 import { DAY_SECONDS, SLIDE_IN_SECONDS } from '../logic/constants';
 import { CHEATS, type Cheat, type Entry, type Vegetable } from '../logic/generate';
 import { knockClue, magnifyClue, scaleClue, swabClue } from '../logic/clues';
+import { drawSprite, GROWER_ART, sprite } from './assets';
 
 export const W = 360;
 export const H = 640;
@@ -28,6 +29,9 @@ export interface View {
   twinLens?: boolean;
   /** Extra downward shift of the card and banner when the top buttons grow tall. */
   topShift?: number;
+  /** Right edge available to the HUD, left of the BOOK button (logical units). */
+  hudRight?: number;
+  /** Seconds the envelope has been taken on this entry (open envelope art), or null. */
 }
 
 export const CHEAT_NAMES: Record<Cheat, string> = {
@@ -56,190 +60,108 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 }
 
 function booth(ctx: CanvasRenderingContext2D) {
+  if (drawSprite(ctx, 'bg.booth', 0, 0, { ax: 0, ay: 0 })) return;
   ctx.fillStyle = '#e8d3a8';
   ctx.fillRect(0, 0, W, H);
-  // Wooden booth boards.
-  ctx.strokeStyle = 'rgba(59,42,30,0.12)';
-  ctx.lineWidth = 2;
-  for (let y = 70; y < 400; y += 36) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
-  // Bunting.
-  const colors = [PALETTE.red, PALETTE.cream, PALETTE.blue];
-  for (let i = 0; i < 9; i++) {
-    ctx.fillStyle = colors[i % 3];
-    ctx.beginPath();
-    ctx.moveTo(i * 40, 0);
-    ctx.lineTo(i * 40 + 40, 0);
-    ctx.lineTo(i * 40 + 20, 26);
-    ctx.closePath();
-    ctx.fill();
+}
+
+/**
+ * HUD: art panel with coin, Trust and Heat icons and numbers, the day clock frame and the day.
+ * Everything stays left of `hudRight` (the BOOK button), which moves left on short screens
+ * where the top buttons grow to the 48 CSS px minimum.
+ */
+function hud(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
+  const right = Math.min(W - 4, view.hudRight ?? W - 4);
+  drawSprite(ctx, 'hud.panel', 4, 3, { ax: 0, ay: 0 });
+  const trust = Math.max(0, view.trust ?? 100);
+  const heat = view.heat ?? 0;
+  const secs = Math.max(0, Math.ceil(s.clock - 1e-6));
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const num = (text: string, x: number, y: number, warn = false) => {
+    ctx.fillStyle = warn ? PALETTE.red : PALETTE.ink;
+    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    ctx.fillText(text, x, y);
+    return ctx.measureText(text).width;
+  };
+  // Left block, two rows inside the 40 px panel: coins + Trust, then Heat + seconds.
+  const ic = 0.72;
+  let x = 11;
+  drawSprite(ctx, 'hud.coin', x + 8, 14, { scale: ic });
+  x += 18;
+  x += num(String(s.coins), x, 15) + 6;
+  drawSprite(ctx, 'hud.trust', x + 8, 14, { scale: ic });
+  x += 18;
+  const trustEnd = x + num(String(trust), x, 15, trust <= 20);
+  x = 11;
+  drawSprite(ctx, 'hud.heat', x + 8, 32, { frame: heat >= 65 ? 1 : 0, scale: ic });
+  x += 18;
+  x += num(String(heat), x, 33, heat >= 65) + 6;
+  const leftEnd = Math.max(trustEnd, x + num(String(secs) + 's', x, 33, secs <= 10));
+
+  // Day clock at the right of the available area, with the day label under it.
+  const fw = Math.max(60, Math.min(96, right - leftEnd - 6));
+  const k = fw / 96;
+  const fx = right - fw;
+  const fy = 4;
+  const frame = sprite('hud.clockFrame');
+  if (frame) ctx.drawImage(frame.img, fx, fy, fw, 28 * k);
+  else {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2;
+    rr(ctx, fx, fy, fw, 28 * k, 8);
     ctx.stroke();
   }
-  // Gingham tablecloth.
-  ctx.fillStyle = PALETTE.cream;
-  ctx.fillRect(0, 392, W, 248);
-  ctx.fillStyle = 'rgba(185,58,50,0.22)';
-  for (let x = 0; x < W; x += 24) ctx.fillRect(x, 392, 12, 248);
-  for (let y = 392; y < H; y += 24) ctx.fillRect(0, y, W, 12);
-  ctx.fillStyle = PALETTE.ink;
-  ctx.fillRect(0, 390, W, 3);
-}
-
-function hud(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
-  ctx.fillStyle = PALETTE.ink;
-  ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('DAY ' + s.day + '/5', 12, 32);
-  const secs = Math.max(0, Math.ceil(s.clock - 1e-6));
-  ctx.font = 'bold 22px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = secs <= 10 ? PALETTE.red : PALETTE.ink;
-  ctx.fillText(String(secs) + 's', 104, 32);
-  ctx.fillStyle = PALETTE.ink;
-  ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'right';
-  // Coins sit left of the clock, clear of the BOOK and pause buttons on short screens.
-  ctx.textAlign = 'left';
-  ctx.textAlign = 'right';
-  ctx.fillText(s.coins + 'c', 150, 32, 30);
-  // Trust and Heat meters, left side under the top row.
-  if (view.trust !== undefined && view.heat !== undefined) {
-    meter(ctx, 12, 45, 'TRUST', view.trust, PALETTE.blue, view.trust <= 20);
-    meter(ctx, 12, 59, 'HEAT', view.heat, PALETTE.red, view.heat >= 65);
+  // fillArea [28, 9, 61, 10] relative to the frame.
+  const frac = Math.max(0, Math.min(1, s.clock / DAY_SECONDS));
+  const fill = sprite('hud.clockFill');
+  if (frac > 0.01) {
+    const fwid = 61 * frac * k;
+    if (fill) {
+      ctx.save();
+      if (secs <= 10) ctx.filter = 'hue-rotate(-80deg) saturate(2)';
+      ctx.drawImage(fill.img, 0, 0, fill.img.naturalWidth * frac, fill.img.naturalHeight, fx + 28 * k, fy + 9 * k, fwid, 10 * k);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = secs <= 10 ? PALETTE.red : PALETTE.leaf;
+      ctx.fillRect(fx + 28 * k, fy + 9 * k, fwid, 10 * k);
+    }
   }
-  // Clock bar, to the right of the meters.
-  const bx = view.trust !== undefined ? 150 : 12;
-  const by = view.trust !== undefined ? 62 : 58;
-  const bwid = 336 - (bx - 12);
+  const dayText = 'DAY ' + s.day + '/5';
+  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+  const dw = ctx.measureText(dayText).width + 10;
   ctx.fillStyle = '#fff8e8';
-  rr(ctx, bx, by, bwid, 10, 5);
+  rr(ctx, fx + fw / 2 - dw / 2, 32, dw, 14, 5);
   ctx.fill();
-  const bw = bwid * Math.max(0, Math.min(1, s.clock / DAY_SECONDS));
-  if (bw > 0.5) {
-    ctx.fillStyle = secs <= 10 ? PALETTE.red : PALETTE.leaf;
-    rr(ctx, bx, by, Math.max(bw, 10), 10, 5);
-    ctx.fill();
-  }
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 2;
-  rr(ctx, bx, by, bwid, 10, 5);
-  ctx.stroke();
-}
-
-function meter(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: number, color: string, warn: boolean) {
-  ctx.fillStyle = warn ? PALETTE.red : PALETTE.ink;
-  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, y + 4);
-  const bx = x + 36;
-  const w = 60;
-  ctx.fillStyle = '#fff8e8';
-  rr(ctx, bx, y, w, 8, 4);
-  ctx.fill();
-  const fw = w * Math.max(0, Math.min(100, value)) / 100;
-  if (fw > 0.5) {
-    ctx.fillStyle = color;
-    rr(ctx, bx, y, Math.max(fw, 6), 8, 4);
-    ctx.fill();
-  }
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 1.5;
-  rr(ctx, bx, y, w, 8, 4);
   ctx.stroke();
-  ctx.fillStyle = warn ? PALETTE.red : PALETTE.ink;
-  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-  ctx.fillText(String(value), bx + w + 4, y + 4);
+  ctx.fillStyle = PALETTE.ink;
+  ctx.textAlign = 'center';
+  ctx.fillText(dayText, fx + fw / 2, 39.5);
 }
 
-/** Small result icons for used tools, drawn on the card. */
-function toolIcons(ctx: CanvasRenderingContext2D, s: DayState, e: Entry) {
-  const icons: { kind: string; bad: boolean; text?: string }[] = [];
-  if (s.knocked) icons.push({ kind: 'knock', bad: knockClue(e).pumped });
-  if (s.scaled) icons.push({ kind: 'scale', bad: scaleClue(e).over });
+const RESULT_FRAME: Record<string, number> = {
+  knock_ok: 0, knock_wavy: 1, scale_ok: 2, scale_over: 3, magnify_ok: 4, magnify_seam: 5, swab_ok: 6, swab_paint: 7,
+};
+
+/** Used-tool result icons on the entry card, from the result icon strip. */
+function toolIcons(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, cx0: number, y: number) {
+  const icons: string[] = [];
+  if (s.knocked) icons.push(knockClue(e).pumped ? 'knock_wavy' : 'knock_ok');
+  if (s.scaled) icons.push(scaleClue(e).over ? 'scale_over' : 'scale_ok');
   if (s.magnified) {
     // Only sides already examined count, so a back seam is not revealed before the flip.
     const seam = magnifyClue(e, 'front').seam || (s.flipped && magnifyClue(e, 'back').seam);
-    icons.push({ kind: 'magnify', bad: seam });
+    icons.push(seam ? 'magnify_seam' : 'magnify_ok');
   }
-  if (s.swabbed) icons.push({ kind: 'swab', bad: swabClue(e).paint });
-  icons.forEach((ic, i) => {
-    const x = 318 - i * 30;
-    const y = 136;
-    ctx.save();
-    ctx.fillStyle = '#fff8e8';
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.fillStyle = PALETTE.ink;
-    if (ic.kind === 'knock') {
-      // straight line (thunk) or wavy line (slosh)
-      ctx.beginPath();
-      for (let k = 0; k <= 12; k++) {
-        const px = x - 8 + (k / 12) * 16;
-        const py = y + (ic.bad ? Math.sin(k * 1.1) * 3.5 : 0);
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    } else if (ic.kind === 'scale') {
-      // balance: level bar, or tilted bar with an up arrow when over
-      ctx.beginPath();
-      if (ic.bad) {
-        ctx.moveTo(x - 8, y + 4);
-        ctx.lineTo(x + 8, y - 3);
-      } else {
-        ctx.moveTo(x - 8, y + 1);
-        ctx.lineTo(x + 8, y + 1);
-      }
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x, y - 8);
-      ctx.lineTo(x, y + 8);
-      ctx.stroke();
-    } else if (ic.kind === 'magnify') {
-      ctx.beginPath();
-      ctx.arc(x - 2, y - 2, 6, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 2, y + 2);
-      ctx.lineTo(x + 8, y + 8);
-      ctx.stroke();
-      if (ic.bad) {
-        ctx.beginPath();
-        ctx.moveTo(x - 6, y - 2);
-        ctx.lineTo(x - 3, y - 5);
-        ctx.lineTo(x - 1, y + 1);
-        ctx.lineTo(x + 2, y - 3);
-        ctx.stroke();
-      }
-    } else {
-      // swab: plain stick, or stick with a splat when painted
-      ctx.beginPath();
-      ctx.moveTo(x - 7, y + 7);
-      ctx.lineTo(x + 3, y - 3);
-      ctx.stroke();
-      if (ic.bad) {
-        splat(ctx, x + 5, y - 5, 5, PALETTE.blue);
-      } else {
-        ctx.beginPath();
-        ctx.arc(x + 5, y - 5, 3, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+  if (s.swabbed) icons.push(swabClue(e).paint ? 'swab_paint' : 'swab_ok');
+  icons.forEach((name, i) => {
+    const x = cx0 - i * 26;
+    if (!drawSprite(ctx, 'card.resultIcons', x, y, { frame: RESULT_FRAME[name], scale: 0.75 })) {
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.strokeRect(x - 11, y - 11, 22, 22);
     }
-    ctx.restore();
   });
 }
 
@@ -264,29 +186,47 @@ function splat(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c
   ctx.restore();
 }
 
+const CARD_X = 124;
+const CARD_Y = 58;
+const CARD_W = 228;
+const CARD_H = 88;
+
 function card(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, shift = 0) {
   ctx.save();
   ctx.translate(0, shift);
-  ctx.fillStyle = '#fff8e8';
-  rr(ctx, 16, 76, 328, 76, 10);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  // Grower portrait on the left, entry card on the right.
+  const portrait = GROWER_ART[e.grower.name];
+  if (!portrait || !drawSprite(ctx, portrait, 62, 118)) {
+    ctx.fillStyle = '#fff8e8';
+    rr(ctx, 6, 58, 112, 120, 8);
+    ctx.fill();
+  }
+  if (sprite('card.entry')) {
+    const c = sprite('card.entry')!;
+    ctx.drawImage(c.img, CARD_X, CARD_Y, CARD_W, CARD_H);
+  } else {
+    ctx.fillStyle = '#fff8e8';
+    rr(ctx, CARD_X, CARD_Y, CARD_W, CARD_H, 10);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
-  ctx.fillText(e.grower.name, 28, 93, 250);
-  ctx.font = 'italic 13px "Trebuchet MS", sans-serif';
-  ctx.fillText('"' + e.grower.line + '"', 28, 111, 304);
-  ctx.font = '14px "Trebuchet MS", sans-serif';
-  const veg = e.vegetable[0].toUpperCase() + e.vegetable.slice(1);
-  ctx.fillText(veg + '  ·  declared ' + e.declaredWeight + ' lb', 28, 134, 190);
+  ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
+  ctx.fillText(e.grower.name, CARD_X + 12, CARD_Y + 17, CARD_W - 58);
   ctx.textAlign = 'right';
-  ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
-  ctx.fillText(s.index + 1 + '/' + s.entries.length, 332, 93);
-  if (s.phase !== 'slide') toolIcons(ctx, s, e);
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.fillText(s.index + 1 + '/' + s.entries.length, CARD_X + CARD_W - 12, CARD_Y + 17);
+  ctx.textAlign = 'left';
+  ctx.font = 'italic 12px "Trebuchet MS", sans-serif';
+  ctx.fillText('"' + e.grower.line + '"', CARD_X + 12, CARD_Y + 35, CARD_W - 24);
+  ctx.font = '13px "Trebuchet MS", sans-serif';
+  const veg = e.vegetable[0].toUpperCase() + e.vegetable.slice(1);
+  ctx.fillText(veg + ' · ' + e.declaredWeight + ' lb', CARD_X + 12, CARD_Y + 53, CARD_W - 24);
+  if (s.phase !== 'slide') toolIcons(ctx, s, e, CARD_X + CARD_W - 26, CARD_Y + 72);
   ctx.restore();
 }
 
@@ -294,7 +234,7 @@ function card(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, shift = 0) {
 function banner(ctx: CanvasRenderingContext2D, s: DayState) {
   if (s.day !== 5 || !s.amendment) return;
   ctx.fillStyle = '#f2c14e';
-  rr(ctx, 16, 156, 328, 26, 8);
+  rr(ctx, 16, 192, 328, 26, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.5;
@@ -303,115 +243,48 @@ function banner(ctx: CanvasRenderingContext2D, s: DayState) {
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('AMENDMENT: ' + CHEAT_NAMES[s.amendment].toUpperCase() + ' IS LEGAL TODAY - APPROVE IT', 180, 169, 318);
+  ctx.fillText('AMENDMENT: ' + CHEAT_NAMES[s.amendment].toUpperCase() + ' IS LEGAL TODAY - APPROVE IT', 180, 205, 318);
 }
-function vegetable(ctx: CanvasRenderingContext2D, v: Vegetable, cx: number, cy: number, t: number, slosh: boolean) {
+const VEG_POS: Record<Vegetable, [number, number]> = {
+  pumpkin: [180, 345],
+  marrow: [180, 345],
+  beet: [180, 340],
+  onion: [180, 340],
+};
+
+function vegetable(ctx: CanvasRenderingContext2D, v: Vegetable, cx: number, cy: number, slosh: boolean, t: number, side: 'front' | 'back' = 'front') {
   const sway = slosh ? Math.sin(t * 14) * 3 : 0;
+  if (drawSprite(ctx, `veg.${v}.${side}`, cx + sway, cy)) return;
   ctx.save();
-  ctx.translate(cx + sway, cy);
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = PALETTE.ink;
-  const body = (rx: number, ry: number, fill: string) => {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  };
-  if (v === 'pumpkin') {
-    body(78, 58, PALETTE.pumpkin);
-    ctx.strokeStyle = 'rgba(59,42,30,0.55)';
-    ctx.lineWidth = 3;
-    for (const k of [-0.5, 0, 0.5]) {
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 78 * Math.abs(k) + 14, 58, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.fillStyle = PALETTE.leaf;
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    rr(ctx, -7, -76, 14, 22, 4);
-    ctx.fill();
-    ctx.stroke();
-  } else if (v === 'marrow') {
-    body(92, 40, '#d8d27a');
-    ctx.strokeStyle = 'rgba(59,42,30,0.45)';
-    ctx.lineWidth = 3;
-    for (const k of [-18, 0, 18]) {
-      ctx.beginPath();
-      ctx.moveTo(-80, k);
-      ctx.quadraticCurveTo(0, k + 6, 80, k);
-      ctx.stroke();
-    }
-  } else if (v === 'beet') {
-    body(52, 50, '#8e2f4f');
-    ctx.fillStyle = PALETTE.leaf;
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    for (const a of [-0.6, 0, 0.6]) {
-      ctx.save();
-      ctx.translate(0, -44);
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.ellipse(0, -16, 9, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-  } else {
-    body(50, 46, '#e6c86a');
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, -44);
-    ctx.quadraticCurveTo(6, -62, -2, -74);
-    ctx.stroke();
-  }
+  ctx.fillStyle = PALETTE.pumpkin;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 78, 58, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
-/** Knock rings: straight circles and THUNK for honest; wavy rings and SLOSH for pumped. */
-function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: number, t: number) {
-  ctx.save();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = PALETTE.ink;
-  for (let i = 0; i < 3; i++) {
-    const phase = (t * 0.9 + i / 3) % 1;
-    const r = 30 + phase * 70;
-    ctx.globalAlpha = 1 - phase * 0.8;
-    ctx.beginPath();
-    if (pumped) {
-      const steps = 72;
-      for (let k = 0; k <= steps; k++) {
-        const a = (k / steps) * Math.PI * 2;
-        const wob = Math.sin(a * 9 + t * 6 + i) * 5;
-        const x = cx + Math.cos(a) * (r + wob);
-        const y = cy + Math.sin(a) * (r + wob) * 0.8;
-        if (k === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-    } else {
-      ctx.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2);
-    }
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  // Label with a shape icon so the clue never relies on colour.
+/** Knock rings: straight rings and THUNK for honest; wavy rings and SLOSH for pumped. */
+function clue(ctx: CanvasRenderingContext2D, pumped: boolean, cx: number, cy: number, t: number, minLabelY = 0) {
+  const frame = Math.floor(t * 8) % 6;
+  drawSprite(ctx, pumped ? 'clue.knockWavy' : 'clue.knockStraight', cx, cy, { frame });
+  // Label with a shape icon so the clue never relies on colour or sound.
   const label = pumped ? 'SLOSH' : 'THUNK';
+  ctx.save();
   ctx.font = 'bold 18px "Trebuchet MS", sans-serif';
   const tw = ctx.measureText(label).width;
   const bw = tw + 44;
   ctx.fillStyle = '#fff8e8';
-  rr(ctx, cx - bw / 2, cy + 78, bw, 30, 8);
+  // On short screens the day 5 banner is pushed down over the usual label spot, so move the label below it.
+  const labelY = Math.max(cy - 112, minLabelY);
+  rr(ctx, cx - bw / 2, labelY, bw, 30, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
   ctx.stroke();
-  ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   const ix = cx - bw / 2 + 20;
-  const iy = cy + 93;
+  const iy = labelY + 15;
   if (pumped) {
     for (let k = 0; k <= 16; k++) {
       const x = ix - 10 + (k / 16) * 20;
@@ -448,20 +321,15 @@ function labelBox(ctx: CanvasRenderingContext2D, cx: number, y: number, label: s
   ctx.fillText(label, cx - bw / 2 + 36, y + h / 2 + 1);
 }
 
-function scaleView(ctx: CanvasRenderingContext2D, e: Entry) {
+function scaleView(ctx: CanvasRenderingContext2D, e: Entry, cy: number, s_day5Banner = false) {
   const c = scaleClue(e);
-  // Scale platform under the vegetable.
-  ctx.save();
-  ctx.fillStyle = '#b9b2a6';
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 3;
-  rr(ctx, 96, 338, 168, 16, 5);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-  // Readout panel.
+  // Dial art: needle centred with OK, or needle right with an up arrow and OVER.
+  // On day 5 the dial sits left of the vegetable so it does not cover the amendment banner.
+  const dialX = s_day5Banner ? 64 : 180;
+  drawSprite(ctx, c.over ? 'clue.scaleOver' : 'clue.scaleOk', dialX, cy - 104);
+  // Readout panel with the numbers.
   ctx.fillStyle = '#fff8e8';
-  rr(ctx, 70, 358, 220, 40, 8);
+  rr(ctx, 70, cy - 52, 220, 40, 8);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
@@ -470,62 +338,24 @@ function scaleView(ctx: CanvasRenderingContext2D, e: Entry) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
-  ctx.fillText('Scale: ' + c.reading.toFixed(1) + ' lb', 180, 371);
+  ctx.fillText('Scale: ' + c.reading.toFixed(1) + ' lb', 180, cy - 39);
   ctx.font = '13px "Trebuchet MS", sans-serif';
-  ctx.fillText('declared ' + c.declared + ' lb', 180, 389);
-  // Shape marker: up arrow = over, equals sign = matches.
-  labelBox(ctx, 180, 404, c.over ? 'OVER WEIGHT' : 'MATCHES', (ix, iy) => {
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.fillStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    if (c.over) {
-      ctx.moveTo(ix, iy + 9);
-      ctx.lineTo(ix, iy - 8);
-      ctx.moveTo(ix - 6, iy - 2);
-      ctx.lineTo(ix, iy - 9);
-      ctx.lineTo(ix + 6, iy - 2);
-    } else {
-      ctx.moveTo(ix - 8, iy - 3);
-      ctx.lineTo(ix + 8, iy - 3);
-      ctx.moveTo(ix - 8, iy + 3);
-      ctx.lineTo(ix + 8, iy + 3);
-    }
-    ctx.stroke();
-  });
+  // Status shares the readout panel so it stays above the day 1 guide on short screens.
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.fillText('declared ' + c.declared + ' lb  ·  ' + (c.over ? 'OVER WEIGHT' : 'MATCHES'), 180, cy - 21);
 }
 
-function swabView(ctx: CanvasRenderingContext2D, e: Entry, t: number) {
+function swabView(ctx: CanvasRenderingContext2D, e: Entry, cy: number) {
   const c = swabClue(e);
-  // Cotton swab lying beside the vegetable.
-  ctx.save();
-  ctx.translate(262, 330);
-  ctx.rotate(-0.5);
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 3;
-  ctx.fillStyle = '#e8d3a8';
-  rr(ctx, -4, -6, 60, 8, 3);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = c.paint ? PALETTE.blue : '#ffffff';
-  ctx.beginPath();
-  ctx.ellipse(-12, -2, 14, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  if (c.paint) {
-    // Streaks on the tip so the paint reads by pattern too.
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    for (const k of [-6, 0, 6]) {
-      ctx.beginPath();
-      ctx.moveTo(-12 + k, -8);
-      ctx.lineTo(-16 + k, 4);
-      ctx.stroke();
-    }
+  // Swab art lying beside the vegetable: white head when clean, blue head with a drip when painted.
+  if (!drawSprite(ctx, c.paint ? 'clue.swabPaint' : 'clue.swabClean', 272, cy + 30, { rotate: -0.5 })) {
+    ctx.fillStyle = c.paint ? PALETTE.blue : '#ffffff';
+    ctx.fillRect(250, cy + 20, 40, 12);
   }
-  ctx.restore();
-  void t;
-  labelBox(ctx, 180, 372, c.paint ? 'PAINT' : 'CLEAN SWAB', (ix, iy) => {
+  // The blue splat labelled PAINT, so the painted clue is not colour-only.
+  if (c.paint) drawSprite(ctx, 'clue.paintSplat', 292, cy - 62);
+  // High on the vegetable so the day 1 guide cannot cover it on short landscape screens.
+  labelBox(ctx, 180, cy - 70, c.paint ? 'PAINT' : 'CLEAN SWAB', (ix, iy) => {
     if (c.paint) {
       splat(ctx, ix, iy, 10, PALETTE.blue);
     } else {
@@ -573,27 +403,19 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, view: View) 
   ctx.clip();
   ctx.fillStyle = '#fffdf5';
   ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-  // Skin close-up: faint texture lines; the back has a small stem scar pattern.
-  vegetable(ctx, e.vegetable, cx, cy + 6, 0, false);
-  ctx.strokeStyle = 'rgba(59,42,30,0.25)';
-  ctx.lineWidth = 1.5;
-  for (let i = -3; i <= 3; i++) {
-    ctx.beginPath();
-    ctx.moveTo(cx - R, cy + i * 26 + (side === 'back' ? 8 : 0));
-    ctx.quadraticCurveTo(cx, cy + i * 26 + 10, cx + R, cy + i * 26 + (side === 'back' ? 8 : 0));
-    ctx.stroke();
+  // Close-up of the front or back art (the back views differ from the fronts).
+  const shownSide = twin ? 'front' : side;
+  vegetable(ctx, e.vegetable, cx, cy + 4, false, 0, shownSide);
+  if (twin) {
+    // Twin Lens: a small back view in the corner of the lens.
+    drawSprite(ctx, `veg.${e.vegetable}.back`, cx + 46, cy + 46, { scale: 0.34 });
   }
-  if (side === 'back') {
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy + 62, 9, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  if (twin ? twinSeam : c.seam) {
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 5;
-    zigzag(ctx, cx - 80, cy - 10, cx + 80, cy + 14, 9, 12);
+  const seamHere = twin ? twinSeam : c.seam;
+  if (seamHere) {
+    // Zigzag glue seam overlay with glue beads. The marrow lies flat, so its seam runs vertically.
+    const seamKey = e.vegetable === 'marrow' ? 'clue.glueSeam.v' : 'clue.glueSeam.h';
+    if (twin && !magnifyClue(e, 'front').seam) drawSprite(ctx, seamKey, cx + 46, cy + 46, { scale: 0.34 });
+    else drawSprite(ctx, seamKey, cx, cy + 4);
   }
   ctx.restore();
   // Lens rim and handle.
@@ -620,7 +442,7 @@ function lens(ctx: CanvasRenderingContext2D, s: DayState, e: Entry, view: View) 
   ctx.textBaseline = 'middle';
   ctx.fillText(twin ? 'BOTH SIDES' : side === 'front' ? 'FRONT' : 'BACK', 68, 173);
   const seamShown = twin ? twinSeam : c.seam;
-  labelBox(ctx, 180, 380, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
+  labelBox(ctx, 80, 190, seamShown ? 'GLUE SEAM' : 'CLEAN SKIN', (ix, iy) => {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.5;
     if (seamShown) zigzag(ctx, ix - 9, iy, ix + 9, iy, 5, 6);
@@ -641,19 +463,21 @@ function stampMark(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
   const p = Math.min(1, view.stampTime / 0.15);
   const size = 1.6 - 0.6 * p;
   ctx.save();
-  ctx.translate(180, 270);
+  ctx.translate(180, 345);
   ctx.rotate(-0.18);
   ctx.scale(size, size);
   ctx.globalAlpha = Math.min(1, p + 0.2);
-  ctx.strokeStyle = approve ? PALETTE.leaf : PALETTE.red;
-  ctx.fillStyle = approve ? PALETTE.leaf : PALETTE.red;
-  ctx.lineWidth = 5;
-  rr(ctx, -80, -26, 160, 52, 8);
-  ctx.stroke();
-  ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(approve ? 'APPROVED' : 'REJECTED', 0, 2);
+  if (!drawSprite(ctx, approve ? 'mark.approve' : 'mark.reject', 0, 0)) {
+    ctx.strokeStyle = approve ? PALETTE.leaf : PALETTE.red;
+    ctx.fillStyle = approve ? PALETTE.leaf : PALETTE.red;
+    ctx.lineWidth = 5;
+    rr(ctx, -80, -26, 160, 52, 8);
+    ctx.stroke();
+    ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(approve ? 'APPROVED' : 'REJECTED', 0, 2);
+  }
   ctx.restore();
 }
 
@@ -676,24 +500,31 @@ export function draw(ctx: CanvasRenderingContext2D, s: DayState, view: View) {
     ctx.save();
     ctx.translate(dx, 0);
     card(ctx, s, e, shift);
-    ctx.save();
-    ctx.translate(0, shift);
-    banner(ctx, s);
-    ctx.restore();
     const knocking = s.phase === 'knock';
     const bob = knocking ? Math.sin(s.phaseTime * 30) * 2 : 0;
-    const cy = 268;
-    vegetable(ctx, e.vegetable, 180, cy + bob, view.clueTime, s.knocked && e.cheat === 'pumped');
+    const [, cy] = VEG_POS[e.vegetable];
+    vegetable(ctx, e.vegetable, 180, cy + bob, s.knocked && e.cheat === 'pumped', view.clueTime);
+    if (s.phase === 'slide') {
+      ctx.save();
+      ctx.translate(0, shift);
+      banner(ctx, s);
+      ctx.restore();
+    }
     if (s.phase !== 'slide') {
-if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e);
-        else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, view.clueTime);
-        else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy - 8, view.clueTime);
+      if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e, cy, s.day === 5 && !!s.amendment);
+      else if (s.lastTool === 'swab' && s.swabbed) swabView(ctx, e, cy);
+      else if (s.knocked && (s.lastTool === 'knock' || s.lastTool === null)) clue(ctx, e.cheat === 'pumped', 180, cy, view.clueTime, s.day === 5 && s.amendment ? 218 + shift + 4 : 0);
+      // Banner after the tool clues so the day 5 scale dial cannot hide its text; the lens still covers it.
+      ctx.save();
+      ctx.translate(0, shift);
+      banner(ctx, s);
+      ctx.restore();
       if (s.lensOpen && s.phase !== 'stamp') lens(ctx, s, e, view);
     }
     const busy = TOOL_TEXT[s.phase];
     if (busy && !(s.lensOpen && s.phase === 'flip')) {
       ctx.fillStyle = '#fff8e8';
-      rr(ctx, 120, 344, 120, 26, 8);
+      rr(ctx, 120, cy - 40, 120, 26, 8);
       ctx.fill();
       ctx.strokeStyle = PALETTE.ink;
       ctx.lineWidth = 2;
@@ -702,7 +533,7 @@ if (s.lastTool === 'scale' && s.scaled) scaleView(ctx, e);
       ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(busy, 180, 357);
+      ctx.fillText(busy, 180, cy - 27);
     }
     if (s.phase === 'flip') {
       // Turning indicator while the flip animates.

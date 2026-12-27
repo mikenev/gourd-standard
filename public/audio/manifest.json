@@ -1,0 +1,388 @@
+{
+ "pack": "gourd-standard-audio",
+ "note": "Original procedural audio (python3/numpy/scipy, encoded with ffmpeg). Numerically checked, never listened to.",
+ "volume_note": "volume is a suggested game volume 0-1; master gain is separate.",
+ "loop_preference": "Use the OGG for loops; MP3 is not gapless.",
+ "oneshot_note": "Every one-shot starts with about 12 ms of leading silence (512 samples) so codec start-up transients do not touch the attack.",
+ "extras_note": "Entries with extra=true are optional additions beyond the brief.",
+ "sounds": [
+  {
+   "key": "music_game",
+   "file": {
+    "ogg": "music_game.ogg",
+    "mp3": "music_game.mp3"
+   },
+   "loop": true,
+   "volume": 0.45,
+   "kind": "music",
+   "extra": false,
+   "duration_s": 72.0,
+   "description": "Main loop: loose county-fair banjo-and-tuba. Plucked banjo rolls and an original melody over a low tuba oom-pah, light washboard on 2 and 4. 36 bars, 120 BPM, G major, swung eighths.",
+   "bpm": 120,
+   "key_sig": "G major",
+   "channels": 2,
+   "peak_dbfs": {
+    "ogg": -3.12,
+    "mp3": -3.0
+   },
+   "size_bytes": {
+    "ogg": 631738,
+    "mp3": 720762
+   }
+  },
+  {
+   "key": "music_title",
+   "file": {
+    "ogg": "music_title.ogg",
+    "mp3": "music_title.mp3"
+   },
+   "loop": true,
+   "volume": 0.45,
+   "kind": "music",
+   "extra": true,
+   "duration_s": 64.0,
+   "description": "EXTRA: lighter title/menu loop, same tempo and key: sparse banjo, softer tuba oom-pah, gentler original melody. 32 bars, 120 BPM, G major.",
+   "bpm": 120,
+   "key_sig": "G major",
+   "channels": 2,
+   "peak_dbfs": {
+    "ogg": -3.0,
+    "mp3": -3.34
+   },
+   "size_bytes": {
+    "ogg": 534109,
+    "mp3": 640566
+   }
+  },
+  {
+   "key": "knock_thunk",
+   "file": {
+    "ogg": "knock_thunk.ogg",
+    "mp3": "knock_thunk.mp3"
+   },
+   "loop": false,
+   "volume": 0.8,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 0.389,
+   "description": "Honest knock result: solid, hollow, dry double knuckle thunk on a firm gourd.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -5.99,
+    "mp3": -6.29
+   },
+   "size_bytes": {
+    "ogg": 4422,
+    "mp3": 3595
+   }
+  },
+  {
+   "key": "knock_slosh",
+   "file": {
+    "ogg": "knock_slosh.ogg",
+    "mp3": "knock_slosh.mp3"
+   },
+   "loop": false,
+   "volume": 0.8,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 0.859,
+   "description": "Water-pumped clue: wet slosh with wobbling gurgles and rising bubble blips; no dry knock.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.33,
+    "mp3": -6.4
+   },
+   "size_bytes": {
+    "ogg": 9286,
+    "mp3": 7357
+   }
+  },
+  {
+   "key": "scale_creak",
+   "file": {
+    "ogg": "scale_creak.ogg",
+    "mp3": "scale_creak.mp3"
+   },
+   "loop": false,
+   "volume": 0.75,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 1.162,
+   "description": "Scale settling: slow stick-slip creak, pitch sagging as the scale settles (~1.1 s).",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.05,
+    "mp3": -6.39
+   },
+   "size_bytes": {
+    "ogg": 12088,
+    "mp3": 9865
+   }
+  },
+  {
+   "key": "scale_ding",
+   "file": {
+    "ogg": "scale_ding.ogg",
+    "mp3": "scale_ding.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 1.312,
+   "description": "Scale finished: bright small counter-bell ding with a long ring.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.11,
+    "mp3": -6.24
+   },
+   "size_bytes": {
+    "ogg": 8136,
+    "mp3": 11118
+   }
+  },
+  {
+   "key": "lens_pop",
+   "file": {
+    "ogg": "lens_pop.ogg",
+    "mp3": "lens_pop.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 0.209,
+   "description": "Magnifier opens: quick hollow pop with a tiny glass tick.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.06,
+    "mp3": -6.45
+   },
+   "size_bytes": {
+    "ogg": 3800,
+    "mp3": 2341
+   }
+  },
+  {
+   "key": "swab_squeak",
+   "file": {
+    "ogg": "swab_squeak.ogg",
+    "mp3": "swab_squeak.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 0.559,
+   "description": "Swab: rubbery high squeak, two strokes (up then down).",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.01,
+    "mp3": -6.38
+   },
+   "size_bytes": {
+    "ogg": 5414,
+    "mp3": 5058
+   }
+  },
+  {
+   "key": "stamp_thud",
+   "file": {
+    "ogg": "stamp_thud.ogg",
+    "mp3": "stamp_thud.mp3"
+   },
+   "loop": false,
+   "volume": 0.85,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 0.353,
+   "description": "Stamp hits paper: dull low thud plus a papery slap.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.18,
+    "mp3": -6.43
+   },
+   "size_bytes": {
+    "ogg": 4222,
+    "mp3": 3177
+   }
+  },
+  {
+   "key": "envelope_rustle",
+   "file": {
+    "ogg": "envelope_rustle.ogg",
+    "mp3": "envelope_rustle.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sfx",
+   "extra": false,
+   "duration_s": 0.709,
+   "description": "Envelope offered/taken: dry paper crinkles and crackles.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.17,
+    "mp3": -6.09
+   },
+   "size_bytes": {
+    "ogg": 8662,
+    "mp3": 6312
+   }
+  },
+  {
+   "key": "win_sting",
+   "file": {
+    "ogg": "win_sting.ogg",
+    "mp3": "win_sting.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sting",
+   "extra": false,
+   "duration_s": 2.812,
+   "description": "Win: jaunty banjo run up to a bright chord over tuba oom-pah.",
+   "channels": 2,
+   "peak_dbfs": {
+    "ogg": -4.05,
+    "mp3": -4.38
+   },
+   "size_bytes": {
+    "ogg": 28404,
+    "mp3": 34525
+   }
+  },
+  {
+   "key": "lose_sting",
+   "file": {
+    "ogg": "lose_sting.ogg",
+    "mp3": "lose_sting.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sting",
+   "extra": false,
+   "duration_s": 2.812,
+   "description": "Lose: tuba wah-wah sagging slide down with two drooping banjo notes.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -4.3,
+    "mp3": -4.49
+   },
+   "size_bytes": {
+    "ogg": 15168,
+    "mp3": 34525
+   }
+  },
+  {
+   "key": "stamp_approve",
+   "file": {
+    "ogg": "stamp_approve.ogg",
+    "mp3": "stamp_approve.mp3"
+   },
+   "loop": false,
+   "volume": 0.8,
+   "kind": "sfx",
+   "extra": true,
+   "duration_s": 0.759,
+   "description": "EXTRA: stamp thud plus a bright rising two-note banjo pluck. Use instead of stamp_thud, not on top of it.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.4,
+    "mp3": -6.01
+   },
+   "size_bytes": {
+    "ogg": 6793,
+    "mp3": 6730
+   }
+  },
+  {
+   "key": "stamp_reject",
+   "file": {
+    "ogg": "stamp_reject.ogg",
+    "mp3": "stamp_reject.mp3"
+   },
+   "loop": false,
+   "volume": 0.8,
+   "kind": "sfx",
+   "extra": true,
+   "duration_s": 0.809,
+   "description": "EXTRA: stamp thud plus a low muted falling bwomp. Use instead of stamp_thud, not on top of it.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.11,
+    "mp3": -6.26
+   },
+   "size_bytes": {
+    "ogg": 5172,
+    "mp3": 7148
+   }
+  },
+  {
+   "key": "menu_move",
+   "file": {
+    "ogg": "menu_move.ogg",
+    "mp3": "menu_move.mp3"
+   },
+   "loop": false,
+   "volume": 0.5,
+   "kind": "sfx",
+   "extra": true,
+   "duration_s": 0.079,
+   "description": "EXTRA: menu cursor move, tiny dry wooden tick.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -5.97,
+    "mp3": -6.44
+   },
+   "size_bytes": {
+    "ogg": 3600,
+    "mp3": 1296
+   }
+  },
+  {
+   "key": "menu_select",
+   "file": {
+    "ogg": "menu_select.ogg",
+    "mp3": "menu_select.mp3"
+   },
+   "loop": false,
+   "volume": 0.6,
+   "kind": "sfx",
+   "extra": true,
+   "duration_s": 0.459,
+   "description": "EXTRA: menu select, bright banjo plink with a grace note.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.4,
+    "mp3": -6.01
+   },
+   "size_bytes": {
+    "ogg": 4992,
+    "mp3": 4222
+   }
+  },
+  {
+   "key": "day_end",
+   "file": {
+    "ogg": "day_end.ogg",
+    "mp3": "day_end.mp3"
+   },
+   "loop": false,
+   "volume": 0.7,
+   "kind": "sfx",
+   "extra": true,
+   "duration_s": 2.012,
+   "description": "EXTRA: day end, a wooden booth shutter rattling down, a soft bump and a low tuba note.",
+   "channels": 1,
+   "peak_dbfs": {
+    "ogg": -6.11,
+    "mp3": -6.08
+   },
+   "size_bytes": {
+    "ogg": 13364,
+    "mp3": 16761
+   }
+  }
+ ]
+}
